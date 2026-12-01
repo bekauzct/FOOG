@@ -3,7 +3,7 @@
 // Peshqadam – Volt rangda. Boshlovchi ekranida 8 ta yo'lak, o'yinchi telefonida top-4 + o'zi.
 import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { useCountdown } from './game';
+import { Leaderboard, Podium, useCountdown } from './game';
 
 const VOLT = '#C8F53A';
 
@@ -50,7 +50,7 @@ export function RacePanel({ race, meId, compact = false, className }) {
     <div className={clsx('race-panel rounded-2xl bg-black/25 backdrop-blur', compact ? 'space-y-1 p-2' : 'space-y-1.5 p-3', className)} aria-label="Poyga paneli">
       {!compact && (
         <div className="flex items-center justify-between px-1 text-xs font-semibold text-white/80">
-          <span>⚽ Poyga · {race.done}/{race.totalQuestions} savol</span>
+          <span>⚽ Poyga · {race.selfPaced ? `${race.finishedCount ?? 0}/${race.total} tugatdi` : `${race.done}/${race.totalQuestions} savol`}</span>
           {race.total > race.lanes.length && <span>{race.total} ishtirokchi</span>}
         </div>
       )}
@@ -64,4 +64,34 @@ export function AutoNext({ socket, at, label = 'Keyingi savol', className }) {
   const ms = useCountdown(socket, at);
   if (!at || ms <= 0) return null;
   return <span className={clsx('inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-bold text-white', className)}>⏱ {label} {Math.ceil(ms / 1000)} s</span>;
+}
+
+/** O'z tezligida: tugatganlar reytingi (1-2-3 o'rinlar) jonli yangilanadi, hali yechayotganlar pastda */
+export function LiveStandings({ s, meId, host = false }) {
+  if (!s) return null;
+  const fin = s.finished.map((r) => ({ ...r, rank: r.place }));
+  return (
+    <div className="flex w-full flex-col gap-5">
+      <div className="text-center text-white">
+        <div className="text-sm font-semibold uppercase tracking-wide text-white/75">Jonli natijalar</div>
+        <div className="text-lg font-bold">{s.finishedCount} / {s.total} ishtirokchi tugatdi</div>
+      </div>
+      {fin.length > 0 ? <Podium podium={fin.slice(0, 3)} instant /> : <div className="text-center text-white/80">Hali hech kim tugatmadi…</div>}
+      {fin.length > 3 && <div className="mx-auto w-full max-w-xl"><Leaderboard rows={fin.slice(3)} highlightId={meId} compact /></div>}
+      {s.running.length > 0 && (
+        <div className={clsx('mx-auto w-full rounded-2xl bg-black/20 p-4 text-white', host ? 'max-w-3xl' : 'max-w-xl')}>
+          <div className="mb-2 text-sm font-semibold text-white/80">Hali yechmoqda ({s.running.length})</div>
+          <div className={clsx('grid gap-2', host && 'sm:grid-cols-2')}>
+            {s.running.map((r) => (
+              <div key={r.id} className="flex items-center gap-3 text-sm">
+                <span className="w-28 truncate font-semibold">{r.nickname}</span>
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/20"><span className="block h-full rounded-full bg-white/80 transition-all duration-700" style={{ width: `${(r.answered / s.totalQuestions) * 100}%` }} /></span>
+                <span className="w-12 text-right tabular-nums text-white/80">{r.answered}/{s.totalQuestions}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

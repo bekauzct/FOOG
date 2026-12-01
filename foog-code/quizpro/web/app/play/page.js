@@ -7,7 +7,7 @@ import { Check, Flame, Loader2, Trophy, WifiOff, X } from 'lucide-react';
 import { Shape } from '@/components/brand';
 import { Confetti, Leaderboard, MuteButton, StartCountdown, TimerBar, useCountdown } from '@/components/game';
 import { Button } from '@/components/ui';
-import { AutoNext, RacePanel } from '@/components/race';
+import { AutoNext, LiveStandings, RacePanel } from '@/components/race';
 import { createSocket, emitAck } from '@/lib/socket';
 import { play } from '@/lib/sound';
 import { ANSWER_STYLES } from '@/lib/constants';
@@ -51,6 +51,17 @@ function QuestionScreen({ q, socket, selected, onAnswer }) {
   );
 }
 
+/** O'z tezligida: oldingi javob natijasi – qisqa, tepada */
+function AnswerFlash({ f, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 1600); return () => clearTimeout(t); }, [onDone]);
+  return (
+    <div className={clsx('mx-3 mb-1 flex animate-pop items-center justify-between gap-2 rounded-xl px-4 py-2 font-bold text-white shadow-lg', f.correct ? 'bg-green-600' : 'bg-red-600')}>
+      <span className="flex items-center gap-2">{f.correct ? <Check className="h-5 w-5" /> : <X className="h-5 w-5" />}{f.correct ? 'Toʻgʻri!' : f.timeout ? 'Vaqt tugadi' : 'Notoʻgʻri'}</span>
+      {f.correct ? <span>+{f.points}</span> : f.correctAnswer ? <span className="truncate text-sm font-semibold">Javob: {f.correctAnswer}</span> : null}
+    </div>
+  );
+}
+
 export default function PlayPage() {
   const router = useRouter();
   const socketRef = useRef(null);
@@ -68,6 +79,8 @@ export default function PlayPage() {
   const [count, setCount] = useState(0);
   const [race, setRace] = useState(null);
   const [autoAt, setAutoAt] = useState(null);
+  const [standings, setStandings] = useState(null);
+  const [flash, setFlash] = useState(null);
 
   useEffect(() => {
     const stored = JSON.parse(sessionStorage.getItem(KEY) || 'null');
@@ -80,7 +93,9 @@ export default function PlayPage() {
       setHostOnline(s.hostConnected);
       setRace(s.race);
       setAutoAt(s.auto ? s.autoNextAt : null);
-      if (s.phase === 'question' && s.question) { setQuestion(s.question); setSelected(s.answered); setPhase('question'); }
+      if (s.selfFinished) { setStandings(s.selfFinished); setPhase('standings'); }
+      else if (s.phase === 'running' && s.question) { setQuestion(s.question); setSelected(null); setPhase('question'); }
+      else if (s.phase === 'question' && s.question) { setQuestion(s.question); setSelected(s.answered); setPhase('question'); }
       else if (s.phase === 'reveal' && s.result) { setResult(s.result); setPhase('result'); }
       else if (s.phase === 'finished' && s.final) { setFinal({ ...s.final, me: { rank: s.rank, score: s.score } }); setPhase('finished'); }
       else setPhase(s.phase === 'starting' ? 'lobby' : s.phase);
@@ -106,7 +121,20 @@ export default function PlayPage() {
     socket.on('lobby:update', (d) => setCount(d.count));
     socket.on('host:status', (d) => setHostOnline(d.connected));
     socket.on('game:starting', (d) => { setStarting(d.startsAt); setPhase('starting'); play('start'); });
-    socket.on('game:question', (q) => { setQuestion(q); setSelected(null); setResult(null); setPhase('question'); play('question'); if (navigator.vibrate) navigator.vibrate(60); });
+    // O'z tezligida keyingi savol javobdan keyin darhol keladi; oldingi javob natijasi (last) qisqa ko'rsatiladi
+    const showLast = (last) => {
+      if (!last) return;
+      setFlash({ ...last, key: Date.now() });
+      play(last.correct ? 'correct' : last.timeout ? 'timeup' : 'wrong');
+      if (navigator.vibrate) navigator.vibrate(last.correct ? [30, 30, 30] : 200);
+    };
+    socket.on('game:question', (q) => {
+      setQuestion(q); setSelected(null); setResult(null); setPhase('question');
+      if (q.self) { setMe((m) => (m ? { ...m, score: q.score, rank: q.rank } : m)); if (q.last) showLast(q.last); else play('question'); }
+      else { play('question'); if (navigator.vibrate) navigator.vibrate(60); }
+    });
+    socket.on('self:finished', (s) => { showLast(s.last); setStandings(s); setMe((m) => (m ? { ...m, score: s.score } : m)); setPhase('standings'); play('victory'); });
+    socket.on('self:standings', setStandings);
     socket.on('game:race', setRace);
     socket.on('game:auto', (a) => setAutoAt(a.auto ? a.autoNextAt : null));
     socket.on('game:result', (r) => {
@@ -149,8 +177,20 @@ export default function PlayPage() {
         </div>
       )}
 
-      {['question', 'result', 'leaderboard', 'finished'].includes(phase) && race && (
+      {['question', 'result', 'leaderboard', 'finished', 'standings'].includes(phase) && race && (
         <div className="px-3 pb-1"><RacePanel race={race} meId={me?.playerId} compact /></div>
+      )}
+      {flash && phase !== 'finished' && <AnswerFlash key={flash.key} f={flash} onDone={() => setFlash(null)} />}
+
+      {phase === 'standings' && standings && (
+        <div className="flex flex-1 flex-col items-center gap-4 p-4">
+          <div className="rounded-2xl bg-white/15 px-6 py-3 text-center text-white">
+            <div className="text-sm text-white/80">Siz tugatdingiz! Sizning oʻrningiz</div>
+            <div className="text-5xl font-extrabold">{standings.me?.place ?? '—'}</div>
+            <div className="font-semibold">{(standings.me?.score ?? me?.score ?? 0).toLocaleString('ru-RU')} ball</div>
+          </div>
+          <LiveStandings s={standings} meId={me?.playerId} />
+        </div>
       )}
 
       {phase === 'connecting' && <div className="flex flex-1 items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-white" /></div>}

@@ -133,11 +133,12 @@ function buildServer(user) {
     inputSchema: {
       quiz_id: z.string().uuid(),
       mode: z.enum(['classic', 'accuracy', 'blitz']).default('classic').describe('classic – tezlik + aniqlik; accuracy – faqat to‘g‘rilik; blitz – yarim vaqt'),
-      auto: z.boolean().default(true).describe('Avto-o‘tish: vaqt tugasa yoki hamma javob bersa, o‘yin o‘zi keyingi savolga o‘tadi'),
+      pace: z.enum(['self', 'live']).default('self').describe('self – har kim o‘z tezligida (javob berishi bilan keyingi savol, tugatgan natijalarni ko‘radi); live – hamma birga, boshlovchi ekrani bo‘yicha'),
+      auto: z.boolean().default(true).describe('Faqat live: vaqt tugasa yoki hamma javob bersa, o‘yin o‘zi keyingi savolga o‘tadi'),
     },
-  }, async ({ quiz_id, mode, auto }) => {
+  }, async ({ quiz_id, mode, pace, auto }) => {
     const quiz = await loadQuiz(user, quiz_id);
-    const game = await games.createGame({ host: user, quiz, mode, auto });
+    const game = await games.createGame({ host: user, quiz, mode, auto, pace });
     return text({ pin: game.pin, session_id: game.sessionId, host_url: url(`/host/${game.sessionId}`), join_url: url(`/join?pin=${game.pin}`), note: 'O‘yinni host_url sahifasida o‘qituvchi boshqaradi (tizimga kirgan holda).' });
   });
 

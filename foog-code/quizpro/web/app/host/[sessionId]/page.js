@@ -7,7 +7,7 @@ import clsx from 'clsx';
 import { BarChart3, Check, Lock, Maximize, Play, SkipForward, Unlock, Users, X } from 'lucide-react';
 import { Logo, Shape } from '@/components/brand';
 import { Confetti, Leaderboard, MuteButton, Podium, StartCountdown, TimerRing, useCountdown } from '@/components/game';
-import { AutoNext, RacePanel } from '@/components/race';
+import { AutoNext, LiveStandings, RacePanel } from '@/components/race';
 import { Button, PageLoader, useToast } from '@/components/ui';
 import { useRequireRole } from '@/lib/auth';
 import { createSocket, emitAck } from '@/lib/socket';
@@ -128,6 +128,7 @@ export default function HostPage() {
   const [board, setBoard] = useState(null);
   const [final, setFinal] = useState(null);
   const [race, setRace] = useState(null);
+  const [standings, setStandings] = useState(null);
 
   const act = useCallback(async (event, payload) => {
     const r = await emitAck(socketRef.current, event, payload);
@@ -147,6 +148,7 @@ export default function HostPage() {
       const s = r.state;
       setGame(s);
       setRace(s.race);
+      setStandings(s.standings);
       if (s.question) { setQuestion(s.question); setAnswered({ answered: s.question.answered, players: s.question.players }); }
       if (s.reveal) setReveal(s.reveal);
       if (s.leaderboard) setBoard({ top: s.leaderboard });
@@ -165,6 +167,8 @@ export default function HostPage() {
     socket.on('game:finished', (f) => { setFinal(f); phase('finished'); play('victory'); });
     socket.on('game:aborted', () => phase('aborted'));
     socket.on('game:race', setRace);
+    socket.on('self:started', () => phase('running'));
+    socket.on('self:standings', setStandings);
     socket.on('game:auto', (a) => setGame((g) => (g ? { ...g, auto: a.auto } : g)));
     return () => socket.close();
   }, [ready, sessionId]);
@@ -194,7 +198,7 @@ export default function HostPage() {
           <span className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold text-white">{question.index + 1} / {game.totalQuestions}</span>
         )}
         <span className="hidden rounded-full bg-white/15 px-3 py-1.5 font-mono text-sm font-bold text-white sm:inline">PIN {game.pin}</span>
-        {!['finished', 'aborted'].includes(game.phase) && (
+        {game.pace !== 'self' && !['finished', 'aborted'].includes(game.phase) && (
           <button onClick={() => act('host:auto', { on: !game.auto })} className={clsx('rounded-full px-3 py-1.5 text-sm font-bold', game.auto ? 'bg-[#C8F53A] text-slate-900' : 'bg-white/15 text-white')} title="Vaqt tugasa yoki hamma javob bersa – o‘zi keyingi savolga o‘tadi">
             Avto: {game.auto ? 'yoqilgan' : 'o‘chiq'}
           </button>
@@ -204,8 +208,13 @@ export default function HostPage() {
         {!['finished', 'aborted'].includes(game.phase) && <Button variant="glass" size="sm" onClick={endGame}>Yakunlash</Button>}
       </header>
 
-      {['question', 'reveal', 'leaderboard', 'finished'].includes(game.phase) && race && (
+      {['question', 'reveal', 'leaderboard', 'finished', 'running'].includes(game.phase) && race && (
         <div className="px-4 sm:px-8"><RacePanel race={race} /></div>
+      )}
+      {game.phase === 'running' && (
+        <div className="flex flex-1 flex-col items-center gap-4 p-4 sm:p-8">
+          <LiveStandings s={standings} host />
+        </div>
       )}
       {game.phase === 'lobby' && <Lobby game={game} socket={socketRef.current} act={act} />}
       {game.phase === 'starting' && <StartCountdown socket={socketRef.current} startsAt={starting} title={game.title} />}

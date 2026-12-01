@@ -153,7 +153,7 @@ test('multiplayer game: sync, scoring, leaderboard, analytics, export', async ()
   await api('PUT', `/api/quizzes/${quiz.id}`, { token: teacher.token, body: short });
   const Q = short.questions;
 
-  const sess = await api('POST', '/api/sessions', { token: teacher.token, body: { quizId: quiz.id, mode: 'classic' } });
+  const sess = await api('POST', '/api/sessions', { token: teacher.token, body: { quizId: quiz.id, mode: 'classic', pace: 'live', auto: false } });
   assert.equal(sess.status, 201);
   const { sessionId, pin } = sess.data;
   assert.match(pin, /^\d{6}$/);
@@ -336,7 +336,7 @@ test('timer: question ends automatically when time runs out', async () => {
     token: teacher.token,
     body: { title: 'Timer', questions: [{ text: 'T?', options: ['1', '2', '3', '4'], correctIndex: 0, timeLimit: 5 }] },
   });
-  const sess = await api('POST', '/api/sessions', { token: teacher.token, body: { quizId: q.data.quiz.id, mode: 'blitz' } });
+  const sess = await api('POST', '/api/sessions', { token: teacher.token, body: { quizId: q.data.quiz.id, mode: 'blitz', pace: 'live', auto: false } });
   const host = await connect(teacher.token);
   await emit(host, 'host:join', { sessionId: sess.data.sessionId });
   const p = await connect();
@@ -351,6 +351,44 @@ test('timer: question ends automatically when time runs out', async () => {
   assert.equal(result.answered, false);
   assert.ok(elapsed >= 4500 && elapsed < 7000, `ended after ${elapsed}ms`);
   await emit(host, 'host:end');
+});
+
+test('self-paced: each player advances on answer, finished players see live standings', async () => {
+  const qs = [0, 1, 2].map((i) => ({ text: `S${i}?`, options: ['a', 'b', 'c', 'd'], correctIndex: 0, timeLimit: 20 }));
+  const q = await api('POST', '/api/quizzes', { token: teacher.token, body: { title: 'Self', questions: qs } });
+  const sess = await api('POST', '/api/sessions', { token: teacher.token, body: { quizId: q.data.quiz.id } });
+  const host = await connect(teacher.token);
+  await emit(host, 'host:join', { sessionId: sess.data.sessionId });
+  const fast = await connect(), slow = await connect();
+  await emit(fast, 'player:join', { pin: sess.data.pin, nickname: 'Fast' });
+  await emit(slow, 'player:join', { pin: sess.data.pin, nickname: 'Slow' });
+  const f0 = once(fast, 'game:question', 8000), s0 = once(slow, 'game:question', 8000);
+  await emit(host, 'host:start');
+  assert.equal((await f0).index, 0); assert.equal((await s0).index, 0);
+  // Fast hammasini darhol yechadi, Slow faqat birinchisini
+  for (let i = 0; i < 3; i++) {
+    const nextQ = i < 2 ? once(fast, 'game:question') : once(fast, 'self:finished');
+    assert.deepEqual(await emit(fast, 'player:answer', { index: 0 }), { ok: true });
+    const n = await nextQ;
+    if (i < 2) { assert.equal(n.index, i + 1, 'next question comes right after answering'); assert.equal(n.last.correct, true); }
+    else { assert.equal(n.me.place, 1); assert.equal(n.finishedCount, 1); }
+  }
+  const s1 = once(slow, 'game:question');
+  await emit(slow, 'player:answer', { index: 1 });
+  assert.equal((await s1).index, 1, 'slow player is on its own question');
+  assert.ok((await emit(host, 'host:next')).error, 'host cannot push players in self-paced mode');
+  // Slow tugatganda Fast jonli natijani oladi, hamma tugatgach o'yin yakunlanadi
+  const upd = once(fast, 'self:standings', 5000);
+  const fin = once(host, 'game:finished', 8000);
+  const s2 = once(slow, 'game:question');
+  await emit(slow, 'player:answer', { index: 0 });
+  assert.equal((await s2).index, 2);
+  await emit(slow, 'player:answer', { index: 0 });
+  const st = await upd;
+  assert.equal(st.finishedCount, 2);
+  assert.deepEqual(st.finished.map((r) => r.nickname), ['Fast', 'Slow']);
+  const final = await fin;
+  assert.equal(final.podium[0].nickname, 'Fast');
 });
 
 test('admin panel endpoints are admin-only', async () => {

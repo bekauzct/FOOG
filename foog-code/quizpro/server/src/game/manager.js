@@ -18,7 +18,7 @@ class GameManager {
   getBySession(id) { return this.bySession.get(id) || null; }
   get liveCount() { return this.byPin.size; }
 
-  async createGame({ host, quiz, mode, auto = true }) {
+  async createGame({ host, quiz, mode, auto = true, pace = 'self' }) {
     if (!quiz.questions.length) throw new HttpError(400, 'Quizda kamida bitta savol boʻlishi kerak');
     const snapshot = {
       questions: quiz.questions.map(({ text, options, correctIndex, explanation, timeLimit, points }) => ({
@@ -47,6 +47,7 @@ class GameManager {
           maxPlayers: config.maxPlayersPerGame,
           onDispose: (g) => this.remove(g),
           auto,
+          pace,
         });
         this.byPin.set(pin, game);
         this.bySession.set(game.sessionId, game);

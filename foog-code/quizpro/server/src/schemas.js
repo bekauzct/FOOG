@@ -50,6 +50,8 @@ export const createSessionSchema = z.object({
   quizId: z.string().uuid(),
   mode: z.enum(GAME_MODES).default('classic'),
   auto: z.boolean().default(true),
+  // self – har kim o'z tezligida (javob berishi bilan keyingi savol); live – hamma birga, boshlovchi ekrani bo'yicha
+  pace: z.enum(['self', 'live']).default('self'),
 });
 
 export const nicknameSchema = z

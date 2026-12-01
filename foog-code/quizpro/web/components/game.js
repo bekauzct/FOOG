@@ -84,16 +84,17 @@ export function Leaderboard({ rows, highlightId, compact }) {
   );
 }
 
-export function Podium({ podium }) {
+export function Podium({ podium, instant = false }) {
   const order = [podium[1], podium[0], podium[2]];
   const heights = ['h-32', 'h-44', 'h-24'];
   const colors = ['bg-slate-300', 'bg-amber-400', 'bg-orange-300'];
-  const delays = [0.6, 1.2, 0];
+  // instant – jonli yangilanadigan sahifada kechikishsiz (ism darhol ko'rinsin)
+  const delays = instant ? [0, 0, 0] : [0.6, 1.2, 0];
   return (
     <div className="flex items-end justify-center gap-3 sm:gap-6">
       {order.map((p, i) => p ? (
         <div key={p.id} className="flex w-28 flex-col items-center sm:w-40" >
-          <div className="mb-2 animate-pop text-center text-white" style={{ animationDelay: `${delays[i] + 0.5}s` }}>
+          <div className="mb-2 animate-pop text-center text-white" style={{ animationDelay: `${delays[i] + (instant ? 0 : 0.5)}s` }}>
             {p.rank === 1 ? <Crown className="mx-auto h-10 w-10 text-amber-300" /> : <Medal className="mx-auto h-8 w-8 text-white/80" />}
             <div className="max-w-full truncate text-lg font-extrabold sm:text-2xl">{p.nickname}</div>
             <div className="font-semibold text-white/85">{p.score.toLocaleString('ru-RU')}</div>

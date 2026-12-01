@@ -39,9 +39,9 @@ router.get('/history/me', async (req, res) => {
 router.use(isTeacher);
 
 router.post('/', async (req, res) => {
-  const { quizId, mode, auto } = createSessionSchema.parse(req.body);
+  const { quizId, mode, auto, pace } = createSessionSchema.parse(req.body);
   const quiz = await loadQuiz(req.user, quizId);
-  const game = await games.createGame({ host: req.user, quiz, mode, auto });
+  const game = await games.createGame({ host: req.user, quiz, mode, auto, pace });
   res.status(201).json({ sessionId: game.sessionId, pin: game.pin });
 });
 
