@@ -7,6 +7,7 @@ import { generateSchema } from '../schemas.js';
 import { isTeacher, requireAuth } from '../middleware/auth.js';
 import { HttpError } from '../middleware/errors.js';
 import { aiAvailable, generateQuiz } from '../services/ai.js';
+import { userAiKey } from '../services/aiKeys.js';
 import { detectKind, extractText } from '../services/fileParser.js';
 import { insertQuiz, loadQuiz } from './quizzes.js';
 
@@ -28,10 +29,13 @@ const aiLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: 'AI generation limit reached for this hour' },
+  // O'z kaliti bilan ishlayotgan o'qituvchi platforma limitiga tushmaydi (xarajat uniki)
+  skip: (req) => Boolean(req.ownKey),
 });
+const loadOwnKey = async (req, _res, next) => { req.ownKey = await userAiKey(req.user.id); next(); };
 
-router.get('/status', requireAuth, (_req, res) => {
-  res.json({ available: aiAvailable(), mock: !config.openaiApiKey && config.aiMock });
+router.get('/status', requireAuth, loadOwnKey, (req, res) => {
+  res.json({ available: aiAvailable(req.ownKey), mock: !req.ownKey && !config.openaiApiKey && config.aiMock, own: req.ownKey ? { provider: req.ownKey.provider, model: req.ownKey.model } : null });
 });
 
 /**
@@ -39,7 +43,7 @@ router.get('/status', requireAuth, (_req, res) => {
  * fields: topic, language, count, difficulty, timeLimit; optional file (pdf/docx/txt)
  * Generates questions and saves them as a new quiz the teacher can then edit.
  */
-router.post('/generate', requireAuth, isTeacher, aiLimiter, upload.single('file'), async (req, res) => {
+router.post('/generate', requireAuth, isTeacher, loadOwnKey, aiLimiter, upload.single('file'), async (req, res) => {
   const params = generateSchema.parse(req.body);
   let sourceText = '';
   let truncated = false;
@@ -48,7 +52,7 @@ router.post('/generate', requireAuth, isTeacher, aiLimiter, upload.single('file'
   }
   if (!params.topic && !sourceText) throw new HttpError(400, 'Provide a topic or upload a document');
 
-  const result = await generateQuiz({ ...params, sourceText });
+  const result = await generateQuiz({ ...params, sourceText, ownKey: req.ownKey });
   const id = await withTransaction((c) =>
     insertQuiz(c, req.user.id, {
       title: (params.topic || result.title).slice(0, 150),

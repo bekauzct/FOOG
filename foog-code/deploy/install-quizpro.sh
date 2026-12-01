@@ -46,7 +46,7 @@ if [ ! -f "$ENV_FILE" ]; then
   mkdir -p "$(dirname "$ENV_FILE")"
   KEY="${OPENAI_API_KEY:-}"
   if [ -z "$KEY" ] && [ -t 0 ]; then
-    read -rp "OpenAI API kaliti (AI savol yaratish uchun; hozir bo‘lmasa Enter bosing): " KEY || true
+    read -rp "Platformaning umumiy OpenAI kaliti (ixtiyoriy – o‘qituvchilar o‘z kalitini Sozlamalarda kiritadi; Enter = yo‘q): " KEY || true
   fi
   ADMIN_PASS="$(openssl rand -base64 18 | tr -d '/+=' | cut -c1-16)"
   cat > "$ENV_FILE" <<ENV
@@ -133,5 +133,5 @@ fi
 if [ "${NEW_ADMIN:-0}" = 1 ]; then
   echo "Admin: $(sed -n 's/^ADMIN_EMAIL=//p' "$ENV_FILE")  parol: $(sed -n 's/^ADMIN_PASSWORD=//p' "$ENV_FILE")  (saqlab qo‘ying)"
 fi
-grep -q '^OPENAI_API_KEY=.\+' "$ENV_FILE" || echo "⚠ OpenAI kaliti yo‘q – AI bilan savol yaratish ishlamaydi (qo‘lda yaratish va shablonlar ishlaydi). Kalitni $ENV_FILE ga yozib, skriptni qayta ishga tushiring."
+grep -q '^OPENAI_API_KEY=.\+' "$ENV_FILE" || echo "ℹ Platformaning umumiy AI kaliti yo‘q: o‘qituvchilar AI uchun o‘z OpenAI/Claude kalitini QuizPro → Sozlamalar → «AI kaliti» da kiritadi."
 echo "Loglar: sudo docker compose -p quizpro -f $SRC/docker-compose.foog.yml --env-file $ENV_FILE logs -f"

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
@@ -73,7 +74,12 @@ function Generator() {
         {status && !status.available && (
           <div className="mb-4 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
             <AlertTriangle className="h-5 w-5 shrink-0" />
-            AI generatsiya sozlanmagan. Administrator serverda <code className="font-mono">OPENAI_API_KEY</code> ni oʻrnatishi kerak.
+            <span>AI uchun kalit yoʻq. <Link href="/settings" className="font-semibold underline">Sozlamalar → «AI kaliti»</Link> boʻlimida oʻz OpenAI yoki Claude kalitingizni kiriting.</span>
+          </div>
+        )}
+        {status?.own && (
+          <div className="mb-4 rounded-2xl border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+            Oʻz kalitingiz ishlatiladi: <b>{status.own.provider === 'anthropic' ? 'Claude' : 'OpenAI'}</b> · {status.own.model}. <Link href="/settings" className="underline">Oʻzgartirish</Link>
           </div>
         )}
         {status?.mock && (

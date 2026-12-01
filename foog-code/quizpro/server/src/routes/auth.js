@@ -3,7 +3,9 @@ import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { query } from '../db.js';
 import { loginSchema, registerSchema } from '../schemas.js';
-import { requireAuth, signToken } from '../middleware/auth.js';
+import { z } from 'zod';
+import { isTeacher, requireAuth, signToken } from '../middleware/auth.js';
+import { aiKeyInfo, removeAiKey, saveAiKey } from '../services/aiKeys.js';
 import { HttpError } from '../middleware/errors.js';
 
 const router = Router();
@@ -15,6 +17,8 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many attempts, please try again later' },
 });
+// Kalitni tekshirish provayderga so'rov yuboradi – ko'p urinishni cheklaymiz
+const aiKeyLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, keyGenerator: (req) => req.user.id, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many attempts, please try again later' } });
 
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
 
@@ -47,6 +51,24 @@ router.post('/login', authLimiter, async (req, res) => {
 
 router.get('/me', requireAuth, (req, res) => {
   res.json({ user: publicUser(req.user) });
+});
+
+// ---- O'z AI kalitingiz (faqat o'qituvchi va admin) ----
+const aiKeySchema = z.object({
+  provider: z.enum(['openai', 'anthropic']),
+  apiKey: z.string().trim().min(20, 'API kalit juda qisqa').max(300).optional().or(z.literal('').transform(() => undefined)),
+  model: z.string().trim().max(60).optional(),
+});
+router.get('/ai-key', requireAuth, isTeacher, async (req, res) => {
+  res.json(await aiKeyInfo(req.user.id));
+});
+router.put('/ai-key', requireAuth, isTeacher, aiKeyLimiter, async (req, res) => {
+  await saveAiKey(req.user.id, aiKeySchema.parse(req.body));
+  res.json(await aiKeyInfo(req.user.id));
+});
+router.delete('/ai-key', requireAuth, isTeacher, async (req, res) => {
+  await removeAiKey(req.user.id);
+  res.json(await aiKeyInfo(req.user.id));
 });
 
 export default router;

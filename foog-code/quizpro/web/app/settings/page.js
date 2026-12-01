@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, LogOut, Sparkles, Volume2, XCircle } from 'lucide-react';
 import AppShell from '@/components/AppShell';
+import AiKeyCard from '@/components/AiKeyCard';
 import { Button, Card } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -27,12 +28,15 @@ export default function Settings() {
           <div className="flex items-center gap-3"><Volume2 className="h-6 w-6 text-brand-600" /><div><div className="font-semibold">Ovoz effektlari</div><div className="text-sm text-slate-500">Oʻyin ekranidagi tovushlar (shu brauzer uchun)</div></div></div>
           <Button variant={muted ? 'outline' : 'primary'} onClick={() => { setMuted(!muted); setM(!muted); if (muted) play('correct'); }}>{muted ? 'Oʻchiq' : 'Yoqilgan'}</Button>
         </Card>
-        <Card className="flex items-center justify-between gap-4 p-6">
-          <div className="flex items-center gap-3"><Sparkles className="h-6 w-6 text-violet-600" /><div><div className="font-semibold">AI generatsiya</div><div className="text-sm text-slate-500">OpenAI API kaliti serverda saqlanadi va brauzerga hech qachon yuborilmaydi.</div></div></div>
-          {ai && (ai.available
-            ? <span className="flex items-center gap-1 font-semibold text-green-600"><CheckCircle2 className="h-5 w-5" /> {ai.mock ? 'Test rejimi' : 'Ulangan'}</span>
-            : <span className="flex items-center gap-1 font-semibold text-red-500"><XCircle className="h-5 w-5" /> Sozlanmagan</span>)}
-        </Card>
+        {(user?.role === 'teacher' || user?.role === 'admin') && <AiKeyCard />}
+        {ai && !ai.own && (
+          <Card className="flex items-center justify-between gap-4 p-6">
+            <div className="flex items-center gap-3"><Sparkles className="h-6 w-6 text-violet-600" /><div><div className="font-semibold">Platformaning umumiy AI’si</div><div className="text-sm text-slate-500">O‘z kalitingiz bo‘lmasa ishlatiladi (soatlik limit bilan).</div></div></div>
+            {ai.available
+              ? <span className="flex items-center gap-1 font-semibold text-green-600"><CheckCircle2 className="h-5 w-5" /> {ai.mock ? 'Test rejimi' : 'Ulangan'}</span>
+              : <span className="flex items-center gap-1 font-semibold text-red-500"><XCircle className="h-5 w-5" /> Yo‘q</span>}
+          </Card>
+        )}
         <div><Button variant="danger" onClick={logout}><LogOut className="h-4 w-4" /> Chiqish</Button></div>
       </div>
     </AppShell>

@@ -119,6 +119,13 @@ const PACKS: Pack[] = [
   },
 ];
 
+PACKS.push({
+  id: '2026-12-quizpro-own-key',
+  answers: [
+    { title: 'QuizPro: o‘z AI kalitingiz', q: ['quizpro ai ishlamayapti', 'ai kalit qayerga yozaman', 'openai kalit', 'claude kalit', 'ai bilan savol yaratib bolmayapti'], k: ['kalit', 'openai', 'claude', 'anthropic', 'api'], a: 'QuizPro’da AI savollar o‘qituvchining o‘z kaliti bilan tuziladi: QuizPro → Sozlamalar → «AI kaliti». OpenAI yoki Claude (Anthropic) ni tanlang, kalitni qo‘ying va modelni belgilang – xarajat sizning hisobingizdan, limit yo‘q. Kalit shifrlangan saqlanadi.', pose: 'security_shield', href: '/quizpro/settings', label: 'Sozlamalar' },
+  ],
+});
+
 async function applyPacks() {
   const row = await prisma.setting.findUnique({ where: { key: 'foogi.packs' } });
   const done = new Set<string>(Array.isArray(row?.value) ? (row!.value as string[]) : []);

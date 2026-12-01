@@ -1,4 +1,5 @@
 import OpenAI from 'openai';
+import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { config } from '../config.js';
 import { HttpError } from '../middleware/errors.js';
@@ -34,7 +35,7 @@ function getClient() {
   return client;
 }
 
-export const aiAvailable = () => Boolean(config.openaiApiKey) || config.aiMock;
+export const aiAvailable = (own) => Boolean(own) || Boolean(config.openaiApiKey) || config.aiMock;
 
 function shuffleOptions(q) {
   const order = [0, 1, 2, 3];
@@ -92,44 +93,105 @@ function mockQuestions({ topic, count, language }) {
   };
 }
 
+// Claude JSON chiqishi uchun sxema (structured outputs). Raqam/uzunlik cheklovlari bu yerda yo'q – ular kodda (zod) tekshiriladi.
+const QUIZ_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: { type: 'string' },
+    questions: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          text: { type: 'string' },
+          options: { type: 'array', items: { type: 'string' } },
+          correctIndex: { type: 'integer', enum: [0, 1, 2, 3] },
+          explanation: { type: 'string' },
+        },
+        required: ['text', 'options', 'correctIndex', 'explanation'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['title', 'questions'],
+  additionalProperties: false,
+};
+
+function providerError(name, err) {
+  console.error(`[ai] ${name} request failed:`, err?.status, err?.message);
+  if (err instanceof HttpError) return err;
+  if (err?.status === 401 || err?.status === 403) return new HttpError(502, `${name} API kalitni rad etdi. Sozlamalarda kalitni tekshiring.`);
+  if (err?.status === 429) return new HttpError(429, `${name}: limit yoki hisobda mablag‘ tugagan. Birozdan keyin urinib ko‘ring.`);
+  if (err?.status === 400 && /credit|balance|billing/i.test(err?.message || '')) return new HttpError(402, `${name} hisobida mablag‘ yetarli emas`);
+  return new HttpError(502, 'AI generation failed, please try again');
+}
+
+async function viaOpenAI(client, model, system, user) {
+  let completion;
+  try {
+    completion = await client.chat.completions.create({
+      model,
+      response_format: { type: 'json_object' },
+      temperature: 0.7,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    });
+  } catch (err) {
+    throw providerError('OpenAI', err);
+  }
+  try {
+    return JSON.parse(completion.choices[0]?.message?.content || '');
+  } catch {
+    throw new HttpError(502, 'AI returned an invalid response, please try again');
+  }
+}
+
+/** O'qituvchining Anthropic kaliti bilan (Claude). Opus/Sonnet 5.5 da xavfsizlik rad etsa – server tomonda zaxira model. */
+async function viaClaude(apiKey, model, system, user) {
+  const client = new Anthropic({ apiKey, timeout: 120_000, maxRetries: 1 });
+  const fallback = model !== 'claude-haiku-5-5';
+  let response;
+  try {
+    const params = {
+      model,
+      max_tokens: 16000,
+      system,
+      messages: [{ role: 'user', content: user }],
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: QUIZ_JSON_SCHEMA } },
+    };
+    response = fallback
+      ? await client.beta.messages.create({ ...params, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' })
+      : await client.messages.create(params);
+  } catch (err) {
+    throw providerError('Claude', err);
+  }
+  if (response.stop_reason === 'refusal') throw new HttpError(422, 'AI bu mavzu bo‘yicha savol tuzishdan bosh tortdi. Mavzuni o‘zgartirib ko‘ring.');
+  if (response.stop_reason === 'max_tokens') throw new HttpError(502, 'AI javobi juda uzun bo‘lib ketdi – savollar sonini kamaytiring');
+  const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError(502, 'AI returned an invalid response, please try again');
+  }
+}
+
 /**
- * Generates quiz questions with the OpenAI API.
+ * Generates quiz questions: the teacher's own key (OpenAI or Claude) if saved, otherwise the platform OpenAI key.
  * Invalid individual questions are dropped; the call fails if too few remain.
  */
-export async function generateQuiz({ topic, sourceText, language, count, difficulty }) {
+export async function generateQuiz({ topic, sourceText, language, count, difficulty, ownKey }) {
   if (!topic && !sourceText) throw new HttpError(400, 'Provide a topic or upload a document');
 
   let raw;
-  const openai = getClient();
-  if (!openai) {
-    if (!config.aiMock) {
-      throw new HttpError(503, 'AI generation is not configured. Set OPENAI_API_KEY on the server.');
-    }
-    raw = mockQuestions({ topic, count, language });
+  const { system, user } = buildPrompt({ topic, sourceText, language, count, difficulty });
+  if (ownKey?.provider === 'anthropic') {
+    raw = await viaClaude(ownKey.apiKey, ownKey.model, system, user);
+  } else if (ownKey?.provider === 'openai') {
+    raw = await viaOpenAI(new OpenAI({ apiKey: ownKey.apiKey, timeout: 90_000, maxRetries: 1 }), ownKey.model, system, user);
   } else {
-    const { system, user } = buildPrompt({ topic, sourceText, language, count, difficulty });
-    let completion;
-    try {
-      completion = await openai.chat.completions.create({
-        model: config.openaiModel,
-        response_format: { type: 'json_object' },
-        temperature: 0.7,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-      });
-    } catch (err) {
-      console.error('[ai] OpenAI request failed:', err?.status, err?.message);
-      if (err?.status === 401) throw new HttpError(502, 'AI provider rejected the API key');
-      if (err?.status === 429) throw new HttpError(429, 'AI provider rate limit reached, try again shortly');
-      throw new HttpError(502, 'AI generation failed, please try again');
-    }
-    try {
-      raw = JSON.parse(completion.choices[0]?.message?.content || '');
-    } catch {
-      throw new HttpError(502, 'AI returned an invalid response, please try again');
-    }
+    const openai = getClient();
+    if (openai) raw = await viaOpenAI(openai, config.openaiModel, system, user);
+    else if (config.aiMock) raw = mockQuestions({ topic, count, language });
+    else throw new HttpError(503, 'AI uchun kalit yo‘q: Sozlamalar → «AI kaliti» bo‘limida o‘z OpenAI yoki Claude kalitingizni kiriting.');
   }
 
   const parsed = aiResponseSchema.safeParse(raw);
