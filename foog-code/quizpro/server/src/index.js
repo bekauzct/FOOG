@@ -13,6 +13,7 @@ import aiRoutes from './routes/ai.js';
 import sessionRoutes from './routes/sessions.js';
 import statsRoutes from './routes/stats.js';
 import adminRoutes from './routes/admin.js';
+import shareRoutes from './routes/shares.js';
 import { registerSocketHandlers } from './game/socket.js';
 import { games } from './game/manager.js';
 import { oauthRouter, wellKnownRouter } from './oauth.js';
@@ -40,6 +41,7 @@ export function createApp() {
   app.use('/api/sessions', sessionRoutes);
   app.use('/api/stats', statsRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api', shareRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
