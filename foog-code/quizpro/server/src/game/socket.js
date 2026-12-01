@@ -69,6 +69,7 @@ export function registerSocketHandlers(io) {
 
     hostOn('host:start', (game) => game.start());
     hostOn('host:next', (game) => game.next());
+    hostOn('host:auto', (game, p) => { game.setAuto(Boolean(p?.on)); return { ok: true, auto: game.auto }; });
     hostOn('host:lock', (game, p) => { game.setLocked(Boolean(p.locked)); return { ok: true }; });
     hostOn('host:kick', (game, p) => {
       const { playerId } = kickSchema.parse(p);

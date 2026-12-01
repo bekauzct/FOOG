@@ -28,3 +28,12 @@ body { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ---------- Poyga paneli ---------- */
+.race-turf { background: repeating-linear-gradient(90deg, rgba(34,197,94,.55) 0 28px, rgba(22,163,74,.55) 28px 56px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); }
+.race-turf::after { content: ''; position: absolute; top: 50%; left: 8px; right: 8px; border-top: 1px dashed rgba(255,255,255,.35); }
+@keyframes race-run { 0%,100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@keyframes race-ball { 0% { rotate: 0deg; } 100% { rotate: 360deg; } }
+.race-run { animation: race-run .28s ease-in-out infinite; }
+.race-ball { animation: race-ball .5s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .race-run, .race-ball { animation: none; } .race-runner { transition: none !important; } }

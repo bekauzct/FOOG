@@ -130,10 +130,14 @@ function buildServer(user) {
   server.registerTool('start_game', {
     title: 'O‘yin ochish (PIN)',
     description: 'Quiz bo‘yicha jonli o‘yin lobbysini ochadi va 6 xonali PIN qaytaradi. O‘qituvchi host_url ni ekranda ochib, o‘yinchilar qo‘shilgach «Boshlash»ni bosadi. O‘yinchilar join_url orqali qo‘shiladi.',
-    inputSchema: { quiz_id: z.string().uuid(), mode: z.enum(['classic', 'accuracy', 'blitz']).default('classic').describe('classic – tezlik + aniqlik; accuracy – faqat to‘g‘rilik; blitz – yarim vaqt') },
-  }, async ({ quiz_id, mode }) => {
+    inputSchema: {
+      quiz_id: z.string().uuid(),
+      mode: z.enum(['classic', 'accuracy', 'blitz']).default('classic').describe('classic – tezlik + aniqlik; accuracy – faqat to‘g‘rilik; blitz – yarim vaqt'),
+      auto: z.boolean().default(true).describe('Avto-o‘tish: vaqt tugasa yoki hamma javob bersa, o‘yin o‘zi keyingi savolga o‘tadi'),
+    },
+  }, async ({ quiz_id, mode, auto }) => {
     const quiz = await loadQuiz(user, quiz_id);
-    const game = await games.createGame({ host: user, quiz, mode });
+    const game = await games.createGame({ host: user, quiz, mode, auto });
     return text({ pin: game.pin, session_id: game.sessionId, host_url: url(`/host/${game.sessionId}`), join_url: url(`/join?pin=${game.pin}`), note: 'O‘yinni host_url sahifasida o‘qituvchi boshqaradi (tizimga kirgan holda).' });
   });
 

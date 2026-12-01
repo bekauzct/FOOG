@@ -15,6 +15,10 @@ export const PHASE = {
 const START_COUNTDOWN_MS = 3000;
 const LATE_GRACE_MS = 600; // network latency allowance after the visible deadline
 const HOST_GONE_TIMEOUT_MS = 10 * 60 * 1000;
+// Avto-o'tish: javob ko'rsatilgandan keyin va reytingdan keyin shuncha kutib, o'zi keyingi bosqichga o'tadi
+export const AUTO_REVEAL_MS = 6000;
+export const AUTO_LEADERBOARD_MS = 4000;
+const RACE_LANES = 8; // poyga panelida ko'rsatiladigan yuguruvchilar (o'yinchida + o'zi)
 
 const logDbError = (what) => (err) => console.error(`[game] failed to ${what}:`, err.message);
 
@@ -23,7 +27,7 @@ const logDbError = (what) => (err) => console.error(`[game] failed to ${what}:`,
  * `endsAt` timestamps plus `serverNow` so they can correct for clock skew.
  */
 export class Game {
-  constructor({ io, sessionId, pin, hostId, title, questions, mode, maxPlayers, onDispose }) {
+  constructor({ io, sessionId, pin, hostId, title, questions, mode, maxPlayers, onDispose, auto = true }) {
     this.io = io;
     this.sessionId = sessionId;
     this.pin = pin;
@@ -45,6 +49,9 @@ export class Game {
     this.hostSockets = new Set();
     this.hostGoneTimer = null;
     this.lastReveal = null;
+    this.auto = Boolean(auto);
+    this.autoTimer = null;
+    this.autoNextAt = null;
   }
 
   get playerRoom() { return `game:${this.pin}`; }
@@ -77,6 +84,53 @@ export class Game {
 
   rankOf(playerId) {
     return this.ranking().find((r) => r.id === playerId)?.rank ?? null;
+  }
+
+  /**
+   * Poyga paneli: har bir o'yinchi darvoza tomon yuguradi. Peshqadam o'tgan savollar ulushicha oldinga siljiydi
+   * (oxirgi savolda darvozaga yetadi), qolganlar ochkosiga qarab undan ortda.
+   * forPlayerId berilsa – yuqoridagilar + shu o'yinchining o'zi (ro'yxatdan tashqarida bo'lsa ham).
+   */
+  racePayload(forPlayerId) {
+    const ranking = this.ranking();
+    const done = this.phase === PHASE.QUESTION || this.phase === PHASE.STARTING ? Math.max(this.currentIndex, 0)
+      : this.phase === PHASE.LOBBY ? 0 : this.currentIndex + 1;
+    const leaderProgress = this.questions.length ? Math.min(1, done / this.questions.length) : 0;
+    const top = ranking[0]?.score || 0;
+    const row = (r) => ({ id: r.id, nickname: r.nickname, score: r.score, rank: r.rank, progress: top > 0 ? +(leaderProgress * (r.score / top)).toFixed(4) : 0 });
+    const lanes = ranking.slice(0, forPlayerId ? 4 : RACE_LANES).map(row);
+    if (forPlayerId && !lanes.some((l) => l.id === forPlayerId)) {
+      const me = ranking.find((r) => r.id === forPlayerId);
+      if (me) lanes.push(row(me));
+    }
+    return { lanes, total: ranking.length, done, totalQuestions: this.questions.length };
+  }
+
+  /** Poyga panelini hammaga yuborish (javoblar ko'rsatilgandan keyin) */
+  broadcastRace() {
+    this.emitHost('game:race', this.racePayload());
+    for (const p of this.activePlayers) this.emitToPlayer(p, 'game:race', this.racePayload(p.id));
+  }
+
+  // ───────────────────────── avto-o'tish ─────────────────────────
+  scheduleAuto(ms) {
+    clearTimeout(this.autoTimer);
+    this.autoNextAt = null;
+    if (!this.auto || this.isOver) return null;
+    this.autoNextAt = Date.now() + ms;
+    this.autoTimer = setTimeout(() => { this.autoNextAt = null; this.next(); }, ms);
+    return this.autoNextAt;
+  }
+  cancelAuto() { clearTimeout(this.autoTimer); this.autoTimer = null; this.autoNextAt = null; }
+
+  setAuto(on) {
+    this.auto = Boolean(on);
+    if (!this.auto) this.cancelAuto();
+    else if (this.phase === PHASE.REVEAL) this.scheduleAuto(AUTO_REVEAL_MS);
+    else if (this.phase === PHASE.LEADERBOARD) this.scheduleAuto(AUTO_LEADERBOARD_MS);
+    const payload = { auto: this.auto, autoNextAt: this.autoNextAt, serverNow: Date.now() };
+    this.emitHost('game:auto', payload);
+    this.emitPlayers('game:auto', payload);
   }
 
   broadcastLobby() {
@@ -135,6 +189,10 @@ export class Game {
       reveal: this.phase === PHASE.REVEAL ? this.lastReveal : null,
       leaderboard: [PHASE.LEADERBOARD, PHASE.FINISHED].includes(this.phase) ? this.ranking().slice(0, 10) : null,
       currentIndex: this.currentIndex,
+      auto: this.auto,
+      autoNextAt: this.autoNextAt,
+      serverNow: Date.now(),
+      race: this.phase === PHASE.LOBBY ? null : this.racePayload(),
     };
   }
 
@@ -218,6 +276,10 @@ export class Game {
       rank: this.rankOf(playerId),
       totalQuestions: this.questions.length,
       hostConnected: this.hostSockets.size > 0,
+      auto: this.auto,
+      autoNextAt: this.autoNextAt,
+      serverNow: Date.now(),
+      race: this.phase === PHASE.LOBBY ? null : this.racePayload(playerId),
     };
     if (this.phase === PHASE.QUESTION) {
       const a = this.currentAnswers.get(playerId);
@@ -270,6 +332,7 @@ export class Game {
 
   startQuestion(index) {
     clearTimeout(this.timer);
+    this.cancelAuto();
     this.currentIndex = index;
     this.currentAnswers = new Map();
     this.lastReveal = null;
@@ -369,8 +432,13 @@ export class Game {
       top: ranking.slice(0, 5),
       isLast: this.currentIndex === this.questions.length - 1,
     };
+    // Vaqt tugadi yoki hamma javob berdi – avto rejimda bir necha soniyadan keyin o'zi davom etadi
+    const autoNextAt = this.scheduleAuto(AUTO_REVEAL_MS);
+    this.lastReveal.autoNextAt = autoNextAt;
+    this.lastReveal.serverNow = Date.now();
     this.emitHost('game:reveal', this.lastReveal);
-    for (const p of this.activePlayers) this.emitToPlayer(p, 'game:result', this.playerResult(p));
+    for (const p of this.activePlayers) this.emitToPlayer(p, 'game:result', { ...this.playerResult(p), autoNextAt, serverNow: Date.now() });
+    this.broadcastRace();
 
     this.persistScores();
   }
@@ -378,10 +446,13 @@ export class Game {
   showLeaderboard() {
     this.phase = PHASE.LEADERBOARD;
     const ranking = this.ranking();
+    const autoNextAt = this.scheduleAuto(AUTO_LEADERBOARD_MS);
     const payload = {
       top: ranking.slice(0, 10),
       index: this.currentIndex,
       total: this.questions.length,
+      autoNextAt,
+      serverNow: Date.now(),
     };
     this.emitHost('game:leaderboard', payload);
     for (const p of this.activePlayers) {
@@ -392,6 +463,7 @@ export class Game {
 
   /** Host "next" button: question → reveal → leaderboard → next question … → finished. */
   next() {
+    this.cancelAuto();
     switch (this.phase) {
       case PHASE.QUESTION:
         this.endQuestion();
@@ -418,9 +490,11 @@ export class Game {
     if (this.phase === PHASE.QUESTION) this.endQuestion();
     clearTimeout(this.timer);
     clearTimeout(this.hostGoneTimer);
+    this.cancelAuto();
     this.phase = PHASE.FINISHED;
     const final = this.finalPayload();
     const ranking = this.ranking();
+    this.broadcastRace();
     this.emitHost('game:finished', final);
     for (const p of this.activePlayers) {
       const me = ranking.find((r) => r.id === p.id);
@@ -435,6 +509,7 @@ export class Game {
   abort(reason = 'host_ended') {
     if (this.isOver) return;
     clearTimeout(this.timer);
+    this.cancelAuto();
     clearTimeout(this.hostGoneTimer);
     this.phase = PHASE.ABORTED;
     this.emitPlayers('game:aborted', { reason });
@@ -467,6 +542,7 @@ export class Game {
 
   dispose() {
     clearTimeout(this.timer);
+    this.cancelAuto();
     clearTimeout(this.hostGoneTimer);
   }
 }

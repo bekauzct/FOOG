@@ -7,6 +7,7 @@ import { Check, Flame, Loader2, Trophy, WifiOff, X } from 'lucide-react';
 import { Shape } from '@/components/brand';
 import { Confetti, Leaderboard, MuteButton, StartCountdown, TimerBar, useCountdown } from '@/components/game';
 import { Button } from '@/components/ui';
+import { AutoNext, RacePanel } from '@/components/race';
 import { createSocket, emitAck } from '@/lib/socket';
 import { play } from '@/lib/sound';
 import { ANSWER_STYLES } from '@/lib/constants';
@@ -65,6 +66,8 @@ export default function PlayPage() {
   const [hostOnline, setHostOnline] = useState(true);
   const [online, setOnline] = useState(true);
   const [count, setCount] = useState(0);
+  const [race, setRace] = useState(null);
+  const [autoAt, setAutoAt] = useState(null);
 
   useEffect(() => {
     const stored = JSON.parse(sessionStorage.getItem(KEY) || 'null');
@@ -75,6 +78,8 @@ export default function PlayPage() {
     const applyState = (s) => {
       setMe({ playerId: s.playerId, nickname: s.nickname, score: s.score, rank: s.rank, title: s.title });
       setHostOnline(s.hostConnected);
+      setRace(s.race);
+      setAutoAt(s.auto ? s.autoNextAt : null);
       if (s.phase === 'question' && s.question) { setQuestion(s.question); setSelected(s.answered); setPhase('question'); }
       else if (s.phase === 'reveal' && s.result) { setResult(s.result); setPhase('result'); }
       else if (s.phase === 'finished' && s.final) { setFinal({ ...s.final, me: { rank: s.rank, score: s.score } }); setPhase('finished'); }
@@ -102,14 +107,17 @@ export default function PlayPage() {
     socket.on('host:status', (d) => setHostOnline(d.connected));
     socket.on('game:starting', (d) => { setStarting(d.startsAt); setPhase('starting'); play('start'); });
     socket.on('game:question', (q) => { setQuestion(q); setSelected(null); setResult(null); setPhase('question'); play('question'); if (navigator.vibrate) navigator.vibrate(60); });
+    socket.on('game:race', setRace);
+    socket.on('game:auto', (a) => setAutoAt(a.auto ? a.autoNextAt : null));
     socket.on('game:result', (r) => {
       setResult(r);
+      setAutoAt(r.autoNextAt ?? null);
       setMe((m) => ({ ...m, score: r.score, rank: r.rank }));
       setPhase('result');
       play(r.correct ? 'correct' : r.answered ? 'wrong' : 'timeup');
       if (navigator.vibrate) navigator.vibrate(r.correct ? [40, 40, 40] : 250);
     });
-    socket.on('game:leaderboard', (b) => { setBoard(b); setPhase('leaderboard'); });
+    socket.on('game:leaderboard', (b) => { setBoard(b); setAutoAt(b.autoNextAt ?? null); setPhase('leaderboard'); });
     socket.on('game:finished', (f) => { setFinal(f); setPhase('finished'); play('victory'); sessionStorage.removeItem(KEY); });
     socket.on('game:kicked', () => { setPhase('kicked'); sessionStorage.removeItem(KEY); });
     socket.on('game:aborted', () => { setPhase('aborted'); sessionStorage.removeItem(KEY); });
@@ -139,6 +147,10 @@ export default function PlayPage() {
         <div className="mx-4 flex items-center gap-2 rounded-xl bg-black/30 px-3 py-2 text-sm text-white">
           <WifiOff className="h-4 w-4" /> {!online ? 'Aloqa uzildi, qayta ulanmoqda…' : 'Boshlovchi aloqani yoʻqotdi, kuting…'}
         </div>
+      )}
+
+      {['question', 'result', 'leaderboard', 'finished'].includes(phase) && race && (
+        <div className="px-3 pb-1"><RacePanel race={race} meId={me?.playerId} compact /></div>
       )}
 
       {phase === 'connecting' && <div className="flex flex-1 items-center justify-center"><Loader2 className="h-10 w-10 animate-spin text-white" /></div>}
@@ -171,6 +183,7 @@ export default function PlayPage() {
           )}
           {result.explanation && <div className="max-w-sm text-sm text-white/85">{result.explanation}</div>}
           <div className="text-lg font-semibold text-white/90">Siz {result.rank}-oʻrindasiz</div>
+          <AutoNext socket={socketRef.current} at={autoAt} label={result.isLast ? 'Yakun' : 'Reyting'} />
         </div>
       )}
 
@@ -182,7 +195,7 @@ export default function PlayPage() {
             <div className="font-semibold">{board.me?.score.toLocaleString('ru-RU')} ball</div>
           </div>
           <Leaderboard rows={board.top} highlightId={me?.playerId} compact />
-          <div className="flex items-center justify-center gap-2 text-white/80"><Loader2 className="h-4 w-4 animate-spin" /> Keyingi savol…</div>
+          {autoAt ? <div className="flex justify-center"><AutoNext socket={socketRef.current} at={autoAt} /></div> : <div className="flex items-center justify-center gap-2 text-white/80"><Loader2 className="h-4 w-4 animate-spin" /> Keyingi savol…</div>}
         </div>
       )}
 

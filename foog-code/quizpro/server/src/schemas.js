@@ -49,6 +49,7 @@ export const generateSchema = z.object({
 export const createSessionSchema = z.object({
   quizId: z.string().uuid(),
   mode: z.enum(GAME_MODES).default('classic'),
+  auto: z.boolean().default(true),
 });
 
 export const nicknameSchema = z

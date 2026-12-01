@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { BarChart3, Check, Lock, Maximize, Play, SkipForward, Unlock, Users, X } from 'lucide-react';
 import { Logo, Shape } from '@/components/brand';
 import { Confetti, Leaderboard, MuteButton, Podium, StartCountdown, TimerRing, useCountdown } from '@/components/game';
+import { AutoNext, RacePanel } from '@/components/race';
 import { Button, PageLoader, useToast } from '@/components/ui';
 import { useRequireRole } from '@/lib/auth';
 import { createSocket, emitAck } from '@/lib/socket';
@@ -82,7 +83,7 @@ function QuestionView({ q, socket, answered, act }) {
   );
 }
 
-function RevealView({ r, act }) {
+function RevealView({ r, act, socket, auto }) {
   const max = Math.max(1, ...r.distribution);
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 sm:p-8">
@@ -104,7 +105,8 @@ function RevealView({ r, act }) {
         ))}
       </div>
       {r.explanation && <div className="rounded-2xl bg-white/15 p-4 text-white backdrop-blur"><b>Izoh:</b> {r.explanation}</div>}
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end">
+        {auto && <AutoNext socket={socket} at={r.autoNextAt} label={r.isLast ? 'Yakun' : 'Reyting'} className="mr-3" />}
         <Button variant="yellow" size="lg" onClick={() => act('host:next')}>{r.isLast ? 'Yakuniy natijalar' : 'Reyting'} <SkipForward className="h-5 w-5" /></Button>
       </div>
     </div>
@@ -125,6 +127,7 @@ export default function HostPage() {
   const [reveal, setReveal] = useState(null);
   const [board, setBoard] = useState(null);
   const [final, setFinal] = useState(null);
+  const [race, setRace] = useState(null);
 
   const act = useCallback(async (event, payload) => {
     const r = await emitAck(socketRef.current, event, payload);
@@ -143,6 +146,7 @@ export default function HostPage() {
       if (r.error) { setError(r.error); return; }
       const s = r.state;
       setGame(s);
+      setRace(s.race);
       if (s.question) { setQuestion(s.question); setAnswered({ answered: s.question.answered, players: s.question.players }); }
       if (s.reveal) setReveal(s.reveal);
       if (s.leaderboard) setBoard({ top: s.leaderboard });
@@ -160,6 +164,8 @@ export default function HostPage() {
     socket.on('game:leaderboard', (b) => { setBoard(b); phase('leaderboard'); });
     socket.on('game:finished', (f) => { setFinal(f); phase('finished'); play('victory'); });
     socket.on('game:aborted', () => phase('aborted'));
+    socket.on('game:race', setRace);
+    socket.on('game:auto', (a) => setGame((g) => (g ? { ...g, auto: a.auto } : g)));
     return () => socket.close();
   }, [ready, sessionId]);
 
@@ -188,20 +194,28 @@ export default function HostPage() {
           <span className="rounded-full bg-white/15 px-3 py-1.5 text-sm font-bold text-white">{question.index + 1} / {game.totalQuestions}</span>
         )}
         <span className="hidden rounded-full bg-white/15 px-3 py-1.5 font-mono text-sm font-bold text-white sm:inline">PIN {game.pin}</span>
+        {!['finished', 'aborted'].includes(game.phase) && (
+          <button onClick={() => act('host:auto', { on: !game.auto })} className={clsx('rounded-full px-3 py-1.5 text-sm font-bold', game.auto ? 'bg-[#C8F53A] text-slate-900' : 'bg-white/15 text-white')} title="Vaqt tugasa yoki hamma javob bersa – o‘zi keyingi savolga o‘tadi">
+            Avto: {game.auto ? 'yoqilgan' : 'o‘chiq'}
+          </button>
+        )}
         <MuteButton />
         <button onClick={() => document.documentElement.requestFullscreen?.()} className="rounded-full bg-white/15 p-2.5 text-white hover:bg-white/25" aria-label="Toʻliq ekran"><Maximize className="h-5 w-5" /></button>
         {!['finished', 'aborted'].includes(game.phase) && <Button variant="glass" size="sm" onClick={endGame}>Yakunlash</Button>}
       </header>
 
+      {['question', 'reveal', 'leaderboard', 'finished'].includes(game.phase) && race && (
+        <div className="px-4 sm:px-8"><RacePanel race={race} /></div>
+      )}
       {game.phase === 'lobby' && <Lobby game={game} socket={socketRef.current} act={act} />}
       {game.phase === 'starting' && <StartCountdown socket={socketRef.current} startsAt={starting} title={game.title} />}
       {game.phase === 'question' && question && <QuestionView q={question} socket={socketRef.current} answered={answered} act={act} />}
-      {game.phase === 'reveal' && reveal && <RevealView r={reveal} act={act} />}
+      {game.phase === 'reveal' && reveal && <RevealView r={reveal} act={act} socket={socketRef.current} auto={game.auto} />}
       {game.phase === 'leaderboard' && board && (
         <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-4 sm:p-8">
           <h2 className="text-center text-4xl font-extrabold text-white">Reyting</h2>
           <Leaderboard rows={board.top} />
-          <div className="flex justify-end"><Button variant="yellow" size="lg" onClick={() => act('host:next')}>Keyingi savol <SkipForward className="h-5 w-5" /></Button></div>
+          <div className="flex items-center justify-end gap-3">{game.auto && <AutoNext socket={socketRef.current} at={board.autoNextAt} />}<Button variant="yellow" size="lg" onClick={() => act('host:next')}>Keyingi savol <SkipForward className="h-5 w-5" /></Button></div>
         </div>
       )}
       {game.phase === 'finished' && (
