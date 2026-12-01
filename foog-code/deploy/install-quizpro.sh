@@ -22,6 +22,17 @@ die() { printf '\n\033[1;31m✖ %s\033[0m\n' "$*"; exit 1; }
 
 [ "$(id -u)" = 0 ] || die "sudo bilan ishga tushiring: sudo bash $0"
 [ -f "$NGX_CONF" ] || die "$NGX_CONF topilmadi – avval FOOG install.sh ni ishga tushiring"
+[ -d "$APP_DIR/.git" ] || die "$APP_DIR topilmadi – avval FOOG install.sh ni ishga tushiring"
+
+# ---------------------------------------------------------------- kodni yangilash
+# QuizPro kodi FOOG repozitoriyasida – har ishga tushirishda eng so'nggi versiya olinadi
+# (ishlab turgan FOOG sayti o'zgarmaydi: u qurilgan nusxadan ishlaydi, keyingi install.sh da yangilanadi)
+BRANCH="${BRANCH:-claude/practical-hypatia-trzo8f}"
+say "Kod GitHub’dan yangilanmoqda ($BRANCH)…"
+OWNER="$(stat -c %U "$APP_DIR")"
+sudo -H -u "$OWNER" git -C "$APP_DIR" fetch -q origin "$BRANCH"
+sudo -H -u "$OWNER" git -C "$APP_DIR" checkout -q -B "$BRANCH" "origin/$BRANCH"
+echo "Versiya: $(sudo -H -u "$OWNER" git -C "$APP_DIR" log -1 --format='%h %s' | cut -c1-80)"
 [ -f "$SRC/docker-compose.foog.yml" ] || die "$SRC topilmadi – avval FOOG install.sh ni ishga tushiring (kodni yangilaydi)"
 DOMAIN="$(sed -n 's#^WEB_ORIGIN=https\?://##p' "$APP_DIR/foog-code/api/.env")"
 [ -n "$DOMAIN" ] || die "FOOG domeni aniqlanmadi ($APP_DIR/foog-code/api/.env)"
