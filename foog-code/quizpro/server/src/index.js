@@ -15,12 +15,18 @@ import statsRoutes from './routes/stats.js';
 import adminRoutes from './routes/admin.js';
 import { registerSocketHandlers } from './game/socket.js';
 import { games } from './game/manager.js';
+import { oauthRouter, wellKnownRouter } from './oauth.js';
+import { mcpRouter } from './mcp.js';
 
 export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  // MCP va OAuth: tashqi mijozlar (Claude, ChatGPT, MCP Inspector) uchun ochiq CORS – umumiy cheklangan CORS’dan oldin
+  app.use(wellKnownRouter);
+  app.use(mcpRouter);
+  app.use('/api/oauth', oauthRouter);
   app.use(cors({ origin: config.corsOrigins, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
 

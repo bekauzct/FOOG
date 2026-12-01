@@ -28,6 +28,9 @@ export const config = {
   adminPassword: process.env.ADMIN_PASSWORD || '',
   maxUploadMb: Number(process.env.MAX_UPLOAD_MB || 10),
   maxPlayersPerGame: Number(process.env.MAX_PLAYERS_PER_GAME || 200),
+  // Sayt foydalanuvchiga ko'rinadigan to'liq manzili (ichki yo'l bilan), masalan https://foog.uz/quizpro.
+  // MCP OAuth: issuer = shu manzil, MCP resursi = shu + /mcp.
+  publicBaseUrl: (process.env.PUBLIC_BASE_URL || 'http://localhost:3000').replace(/\/$/, ''),
 };
 
 if (isProd && config.jwtSecret.length < 32) {

@@ -25,6 +25,18 @@ Kahoot-style live quizzes: teachers generate questions with AI (from a topic or 
 
 ---
 
+## MCP connector (Claude, ChatGPT)
+
+QuizPro is also a remote **MCP server** at `<PUBLIC_BASE_URL>/mcp` (Streamable HTTP, stateless) protected by **OAuth 2.1**:
+Protected Resource Metadata (RFC 9728), Authorization Server Metadata (RFC 8414, path-inserted issuer), Dynamic Client
+Registration (RFC 7591) and Client ID Metadata Documents, Authorization Code + PKCE (S256 only), resource indicators
+(RFC 8707), rotating refresh tokens with reuse detection, and revocation (RFC 7009). Teachers approve access on
+`/oauth/consent` and can disconnect apps in Settings. Tools: `list_quizzes`, `get_quiz`, `create_quiz`, `update_quiz`,
+`add_questions`, `start_game`, `list_games`, `get_game_results`. The client's own model writes the questions.
+
+Set `PUBLIC_BASE_URL` to the public URL of the web app (e.g. `https://foog.uz/quizpro`); `/.well-known/oauth-*` must be
+routed to the API at the domain root.
+
 ## Quick start (Docker)
 
 ```bash

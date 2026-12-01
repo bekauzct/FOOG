@@ -53,8 +53,9 @@ export async function insertQuiz(client, ownerId, data) {
   return rows[0].id;
 }
 
-async function insertQuestions(client, quizId, questions) {
-  for (const [i, q] of questions.entries()) {
+export async function insertQuestions(client, quizId, questions, start = 0) {
+  for (const [j, q] of questions.entries()) {
+    const i = start + j;
     await client.query(
       `INSERT INTO questions(quiz_id, position, text, options, correct_index, explanation, time_limit, points)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,

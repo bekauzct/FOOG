@@ -126,6 +126,13 @@ PACKS.push({
   ],
 });
 
+PACKS.push({
+  id: '2026-12-quizpro-mcp',
+  answers: [
+    { title: 'QuizPro’ni Claude yoki ChatGPT’ga ulash (MCP)', q: ['quizpro mcp', 'claude ga ulash', 'chatgpt ga ulash', 'connector qoshish', 'ai chatdan quiz yaratish'], k: ['mcp', 'connector', 'ulagich', 'claude', 'chatgpt'], a: 'QuizPro → Sozlamalar → «MCP ulagich» dagi manzilni (foog.uz/quizpro/mcp) Claude’da Connectors → «Add custom connector» ga yoki ChatGPT’da Apps & Connectors ga qo‘shing. «Connect» bosilganda QuizPro hisobingiz bilan kirib ruxsat berasiz. Keyin chatda «fotosintez bo‘yicha 10 ta savol tuz va QuizPro’ga saqla» deysiz – savollarni AI’ingiz o‘z obunangiz hisobidan tuzadi.', pose: 'present', href: '/quizpro/settings', label: 'MCP ulagich' },
+  ],
+});
+
 async function applyPacks() {
   const row = await prisma.setting.findUnique({ where: { key: 'foogi.packs' } });
   const done = new Set<string>(Array.isArray(row?.value) ? (row!.value as string[]) : []);

@@ -93,6 +93,26 @@ location ^~ /quizpro/socket.io/ {
   proxy_set_header X-Forwarded-Proto \$scheme;
   proxy_read_timeout 3600s;
 }
+# MCP serveri (Claude, ChatGPT ulagichlari) – OAuth bilan
+location = /quizpro/mcp {
+  proxy_pass http://127.0.0.1:$SERVER_PORT/mcp;
+  proxy_http_version 1.1;
+  proxy_set_header Host \$host;
+  proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+  proxy_set_header X-Forwarded-Proto \$scheme;
+  proxy_buffering off;
+  proxy_read_timeout 120s;
+  client_max_body_size 4m;
+}
+# OAuth metama'lumotlari domen ildizida bo'lishi shart (RFC 8414 / RFC 9728)
+location ^~ /.well-known/oauth- {
+  proxy_pass http://127.0.0.1:$SERVER_PORT;
+  proxy_set_header Host \$host;
+}
+location ^~ /.well-known/openid-configuration {
+  proxy_pass http://127.0.0.1:$SERVER_PORT;
+  proxy_set_header Host \$host;
+}
 location ^~ /quizpro/api/ {
   proxy_pass http://127.0.0.1:$SERVER_PORT/api/;
   proxy_set_header Host \$host;
@@ -125,8 +145,11 @@ nginx -t -q && systemctl reload nginx
 sleep 1
 CODE=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/quizpro" || true)
 API=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/quizpro/api/health" || true)
+MCP=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://$DOMAIN/quizpro/mcp" -H 'content-type: application/json' -d '{}' || true)
+META=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/.well-known/oauth-protected-resource/quizpro/mcp" || true)
 if [ "$CODE" = "200" ] && [ "$API" = "200" ]; then
   say "Tayyor: https://$DOMAIN/quizpro  (o‘yinchilar: https://$DOMAIN/quizpro/join)"
+  echo "MCP: https://$DOMAIN/quizpro/mcp  (javob $MCP – 401 bo‘lishi kerak; metama’lumot $META – 200)"
 else
   say "Ilova ishlayapti, lekin tekshiruv: sayt $CODE, API $API. Tekshiring: sudo nginx -T | grep -n quizpro"
 fi

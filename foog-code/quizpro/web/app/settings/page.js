@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { CheckCircle2, LogOut, Sparkles, Volume2, XCircle } from 'lucide-react';
 import AppShell from '@/components/AppShell';
 import AiKeyCard from '@/components/AiKeyCard';
+import McpCard from '@/components/McpCard';
 import { Button, Card } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
@@ -29,6 +30,7 @@ export default function Settings() {
           <Button variant={muted ? 'outline' : 'primary'} onClick={() => { setMuted(!muted); setM(!muted); if (muted) play('correct'); }}>{muted ? 'Oʻchiq' : 'Yoqilgan'}</Button>
         </Card>
         {(user?.role === 'teacher' || user?.role === 'admin') && <AiKeyCard />}
+        {(user?.role === 'teacher' || user?.role === 'admin') && <McpCard />}
         {ai && !ai.own && (
           <Card className="flex items-center justify-between gap-4 p-6">
             <div className="flex items-center gap-3"><Sparkles className="h-6 w-6 text-violet-600" /><div><div className="font-semibold">Platformaning umumiy AI’si</div><div className="text-sm text-slate-500">O‘z kalitingiz bo‘lmasa ishlatiladi (soatlik limit bilan).</div></div></div>
