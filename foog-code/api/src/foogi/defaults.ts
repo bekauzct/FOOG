@@ -78,9 +78,75 @@ const TIPS: T[] = [
   { title: 'FOOGI’ni o‘rgating', text: 'Javobsiz savollar navbatini ko‘rib chiqing – har bir javob FOOGI’ni aqlliroq qiladi.', pose: 'thinking', label: 'FOOGI', href: '/admin/foogi', aud: 'admin' },
 ];
 
+// ---------------------------------------------------------------- bilim to‘plamlari
+// Keyin qo‘shilgan bo‘limlar haqidagi bilimlar. Har to‘plam bazaga BIR MARTA qo‘shiladi (settings: foogi.packs) –
+// admin keyin tahrirlasa yoki o‘chirsa, qayta tiklanmaydi. Yangi bilim qo‘shish: yangi id bilan to‘plam yozing.
+type Pack = { id: string; answers?: A[]; tour?: (S & { sort: number })[]; tips?: T[]; resort?: { page: string; target: string; sort: number }[] };
+const PACKS: Pack[] = [
+  {
+    id: '2026-12-pages',
+    answers: [
+      { title: 'QuizPro – jonli viktorina', q: ['quizpro nima', 'quiz qanday otkazaman', 'viktorina qilish', 'kahoot bormi', 'test otkazish', 'savollar tuzish', 'oyin pin kodi'], k: ['quizpro', 'quiz', 'viktorina', 'kahoot', 'test', 'savol', 'pin'], a: 'QuizPro – jonli viktorina: mavzu yozasiz yoki PDF/DOCX yuklaysiz, AI savollarni tuzadi. Ekranda 6 xonali PIN va QR chiqadi, ishtirokchilar telefondan ro‘yxatdan o‘tmasdan qo‘shiladi. Ball to‘g‘rilik va tezlikka qarab beriladi, oxirida tahlil va PDF/Excel.', pose: 'present', href: '/quizpro', label: 'QuizPro’ni ochish' },
+      { title: 'QuizPro’ga PIN bilan qo‘shilish', q: ['pin kodni qayerga yozaman', 'quizga qanday qoshilaman', 'oyinga pin bilan kirish', 'qr kod skaner'], k: ['pin', 'qoshilish', 'qr', 'join'], a: 'O‘qituvchi ekranidagi QR kodni skaner qiling yoki foog.uz/quizpro/join ni ochib 6 xonali PIN kodni yozing, keyin nikingizni kiriting – ro‘yxatdan o‘tish shart emas.', pose: 'success_check', href: '/quizpro/join', label: 'PIN kiritish' },
+      { title: 'QuizPro’da quiz yaratish', q: ['quiz yaratish', 'ai bilan savol', 'oqituvchi sifatida', 'quizpro royxatdan otish'], k: ['yaratish', 'oqituvchi', 'ai', 'generator', 'shablon'], a: 'foog.uz/quizpro da o‘qituvchi sifatida ro‘yxatdan o‘ting, so‘ng «AI bilan yaratish» (mavzu yoki fayldan) yoki tayyor shablonni tanlang. Savollarni tahrirlab, «O‘yin» → «PIN yaratish» bosasiz. QuizPro hisobi FOOG hisobidan alohida.', pose: 'thinking', href: '/quizpro', label: 'QuizPro' },
+      { title: 'Jonglyor Battle', q: ['jonglyor battle nima', 'battle qanday ishlaydi', 'jonglyor qilish', 'top chekanka', 'tupni oyoqda oynatish', 'rekord qoyish'], k: ['jonglyor', 'battle', 'chekanka', 'rekord', 'jongler'], a: 'Jonglyor Battle: to‘pni yerga tushirmasdan oyoqda o‘ynatasiz, har bir zarba – 1 ball. Telefonda «Battle» → «Jonglyor yozish»: video shu yerda kamerada yoziladi, keyin sonni kiritasiz va moderator tasdiqlaydi. Natija FOOG ID’ingizga yoziladi.', pose: 'juggling', href: '/battle', label: 'Battle' },
+      { title: 'Jonglyor videosi qoidalari', q: ['video qanday bolishi kerak', 'nega rad etildi', 'galereyadan yuklasam boladimi', 'kunida nechta urinish', 'kod nima'], k: ['video', 'rad', 'galereya', 'urinish', 'kod', 'qoida'], a: 'Qoidalar: video faqat saytda, kamerada yoziladi (galereyadan yuklab bo‘lmaydi); butun tana kadrda ko‘rinsin; bitta uzluksiz video, ko‘pi bilan 2 daqiqa; videodagi kod va vaqtni yopmang. Kuniga 3 ta urinish. Kompyuterda emas – faqat telefonda.', pose: 'whistle', href: '/battle', label: 'Battle' },
+      { title: 'Battle reytingi', q: ['reyting qanday', 'kim birinchi', 'jonglyor qiroli', 'haftalik reyting', 'jami ball nima'], k: ['reyting', 'qirol', 'haftalik', 'ball', 'top'], a: 'Reyting shaxsiy rekord bo‘yicha: «Hamma vaqt» va «Shu hafta» (haftaning birinchisi – «Jonglyor qiroli»), tuman bo‘yicha ham. Jami ball – barcha tasdiqlangan urinishlar yig‘indisi.', pose: 'trophy_win', href: '/battle', label: 'Reyting' },
+      { title: 'online.obyektivka', q: ['obyektivka qanday yozaman', 'obyektivka toldirish', 'rezyume yozish', 'malumotnoma'], k: ['obyektivka', 'rezyume', 'malumotnoma', 'anketa'], a: 'Menyudagi qizil «online.obyektivka» tugmasini bosing: shaklni to‘ldirasiz, varaq jonli ko‘rinadi, PDF yoki Word’da yuklab olasiz. Ma’lumotlaringiz hisobingizda saqlanadi – boshqa qurilmada davom ettirasiz.', pose: 'profile_edit', href: '/obyektivka/uzb/obyektivka/', label: 'online.obyektivka' },
+      { title: 'Admin: e’lon yuborish', q: ['hammaga xabar yuborish', 'elon qilish', 'rassilka'], k: ['elon', 'rassilka', 'hammaga'], a: 'Admin panel → «E’lon»: matn yozing, kimga (hammaga, futbolchilar, egalar) tanlang, avval o‘zingizga sinov yuboring. Xabar qo‘ng‘iroqchaga va Telegram’ga boradi.', pose: 'megaphone_announce', href: '/admin/broadcast', label: 'E’lon', aud: 'admin' },
+      { title: 'Admin: jonglyor moderatsiyasi', q: ['jonglyor videolarini tekshirish', 'battle moderatsiya', 'videoni tasdiqlash'], k: ['moderatsiya', 'tasdiqlash', 'jonglyor'], a: 'Admin panel → «Jonglyor»: videoda kod pastdagi kod bilan bir xilmi, video uzluksizmi va tana to‘liq ko‘rinadimi – tekshiring. Sonni o‘zingiz sanang: farq qilsa, to‘g‘ri sonni yozib tasdiqlang yoki sabab bilan rad eting.', pose: 'stadium_inspect', href: '/admin/juggle', label: 'Jonglyor', aud: 'admin' },
+      { title: 'Admin: foydalanuvchilarni boshqarish', q: ['admin huquqini berish', 'foydalanuvchini ochirish', 'bloklash', 'obyektivka malumotlari'], k: ['admin', 'ochirish', 'blok', 'huquq'], a: 'Admin → «Foydalanuvchilar»: bloklash, qalqon tugmasi bilan admin huquqini berish/olish, savatcha bilan butunlay o‘chirish (bir nechtasini belgilab ham). «Obyektivka ma’lumotlari» tugmasi – to‘ldirilgan obyektivkalar.', pose: 'security_shield', href: '/admin/users', label: 'Foydalanuvchilar', aud: 'admin' },
+    ],
+    tour: [
+      { page: 'landing', target: 'battle', title: 'Jonglyor Battle', text: 'To‘pni yerga tushirmang – har zarba 1 ball. Video saytda yoziladi, reyting tuman va shahar bo‘yicha.', pose: 'juggling', sort: 50 },
+      { page: 'landing', target: 'quizpro', title: 'QuizPro', text: 'Jonli viktorina: savollarni AI tuzadi, o‘yinchilar PIN bilan telefondan qo‘shiladi.', pose: 'present', sort: 51 },
+      { page: 'site', target: '/battle#jg-hero', title: 'Jonglyor Battle', text: 'Telefonda jonglyor yozing – moderator tasdiqlagach ball FOOG ID’ingizga tushadi.', pose: 'juggling', aud: 'player', sort: 60 },
+      { page: 'battle', target: 'jg-hero', title: 'Jonglyor Battle', text: '«Jonglyor yozish» – kamera ochiladi. Telefonni qo‘ying, butun tanangiz kadrda bo‘lsin.', pose: 'juggling', sort: 0 },
+      { page: 'battle', target: 'jg-board', title: 'Reyting', text: 'Rekord bo‘yicha. «Shu hafta» – haftalik qirol, tuman bo‘yicha ham saralanadi.', pose: 'trophy_win', sort: 1 },
+      { page: 'battle', target: 'jg-mine', title: 'Urinishlarim', text: 'Har urinish holati: tekshirilmoqda, tasdiqlandi yoki rad etildi (sababi bilan).', pose: 'success_check', sort: 2 },
+      { page: 'admin-juggle', target: 'list', title: 'Moderatsiya', text: 'Kodni, uzluksizlikni va sonni tekshiring. Farq qilsa – to‘g‘ri sonni yozib tasdiqlang.', pose: 'stadium_inspect', aud: 'admin', sort: 0 },
+      { page: 'admin-broadcast', target: 'list', title: 'E’lon', text: 'Avval o‘zingizga sinov yuboring, keyin hammaga.', pose: 'megaphone_announce', aud: 'admin', sort: 0 },
+      { page: 'admin-obyektivka', target: 'list', title: 'Obyektivkalar', text: 'Foydalanuvchilar to‘ldirgan obyektivkalar: ko‘rish, tahrirlash, o‘chirish.', pose: 'profile_edit', aud: 'admin', sort: 0 },
+    ],
+    // «Endi kiring» va «Men doim shu yerdaman» – sayrning oxirida qolsin
+    resort: [{ page: 'landing', target: 'login', sort: 100 }, { page: 'site', target: '/home#foogi', sort: 100 }],
+    tips: [
+      { title: 'Jonglyor Battle', text: 'Necha marta to‘pni yerga tushirmasdan urasiz? Telefonda yozing – reytingga chiqing.', pose: 'juggling', label: 'Battle', href: '/battle', aud: 'player' },
+      { title: 'Rekord qo‘yamizmi?', text: 'Jonglyor Battle’da 1 zarba = 1 ball. Kuniga 3 ta urinish.', pose: 'juggling', label: 'Battle', href: '/battle', aud: 'guest' },
+      { title: 'Viktorina o‘tkazing', text: 'QuizPro: savollarni AI tuzadi, o‘quvchilar PIN bilan telefondan qo‘shiladi.', pose: 'present', label: 'QuizPro', href: '/quizpro', aud: 'all' },
+      { title: 'Jonglyor videolari kutmoqda', text: 'Moderatsiyadagi videolarni ko‘rib chiqing – o‘yinchilar natijani kutyapti.', pose: 'stadium_inspect', label: 'Jonglyor', href: '/admin/juggle', aud: 'admin' },
+    ],
+  },
+];
+
+async function applyPacks() {
+  const row = await prisma.setting.findUnique({ where: { key: 'foogi.packs' } });
+  const done = new Set<string>(Array.isArray(row?.value) ? (row!.value as string[]) : []);
+  for (const p of PACKS) {
+    if (done.has(p.id)) continue;
+    await prisma.$transaction(async (tx) => {
+      // Shu nomdagi javob/maslahat allaqachon bo‘lsa (admin o‘zi qo‘shgan) – takrorlamaymiz
+      const haveA = new Set((await tx.foogiAnswer.findMany({ select: { title: true } })).map((x) => x.title));
+      const haveT = new Set((await tx.foogiTip.findMany({ select: { title: true } })).map((x) => x.title));
+      const haveS = new Set((await tx.foogiTourStep.findMany({ select: { page: true, target: true } })).map((x) => `${x.page}|${x.target}`));
+      const answers = (p.answers ?? []).filter((x) => !haveA.has(x.title));
+      if (answers.length) await tx.foogiAnswer.createMany({ data: answers.map((x) => ({ title: x.title, questions: x.q, keywords: x.k, answer: x.a, pose: x.pose, linkHref: x.href ?? null, linkLabel: x.label ?? null, audience: x.aud ?? 'all' })) });
+      const tour = (p.tour ?? []).filter((x) => !haveS.has(`${x.page}|${x.target}`));
+      if (tour.length) await tx.foogiTourStep.createMany({ data: tour.map((x) => ({ page: x.page, target: x.target, title: x.title, text: x.text, pose: x.pose, audience: x.aud ?? 'all', sort: x.sort })) });
+      for (const r of p.resort ?? []) await tx.foogiTourStep.updateMany({ where: { page: r.page, target: r.target }, data: { sort: r.sort } });
+      const maxTip = (await tx.foogiTip.aggregate({ _max: { sort: true } }))._max.sort ?? 0;
+      const tips = (p.tips ?? []).filter((x) => !haveT.has(x.title));
+      if (tips.length) await tx.foogiTip.createMany({ data: tips.map((x, i) => ({ title: x.title, text: x.text, pose: x.pose, ctaLabel: x.label ?? null, ctaHref: x.href ?? null, audience: x.aud, page: x.page ?? null, sort: maxTip + 1 + i })) });
+      done.add(p.id);
+      await tx.setting.upsert({ where: { key: 'foogi.packs' }, create: { key: 'foogi.packs', value: [...done] }, update: { value: [...done] } });
+    });
+  }
+}
+
 export async function ensureFoogiDefaults() {
   const [a, s, t] = await Promise.all([prisma.foogiAnswer.count(), prisma.foogiTourStep.count(), prisma.foogiTip.count()]);
   if (!a) await prisma.foogiAnswer.createMany({ data: ANSWERS.map((x) => ({ title: x.title, questions: x.q, keywords: x.k, answer: x.a, pose: x.pose, linkHref: x.href ?? null, linkLabel: x.label ?? null, audience: x.aud ?? 'all' })) });
   if (!s) await prisma.foogiTourStep.createMany({ data: TOUR.map((x, i) => ({ page: x.page, target: x.target, title: x.title, text: x.text, pose: x.pose, audience: x.aud ?? 'all', sort: i })) });
   if (!t) await prisma.foogiTip.createMany({ data: TIPS.map((x, i) => ({ title: x.title, text: x.text, pose: x.pose, ctaLabel: x.label ?? null, ctaHref: x.href ?? null, audience: x.aud, page: x.page ?? null, sort: i })) });
+  await applyPacks();
 }

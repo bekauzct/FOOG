@@ -216,4 +216,15 @@ export const RU: Record<string, string> = {
   'Haftalik reyting – «Jonglyor qiroli»': 'Недельный рейтинг – «Король чеканки»',
   'Battle’ga qo‘shilish': 'Присоединиться к Battle',
   'Reyting hali bo‘sh. Birinchi rekordni siz qo‘ying!': 'Рейтинг пока пуст. Поставьте первый рекорд!',
+  // ---------- QuizPro ----------
+  'QuizPro': 'QuizPro',
+  'O‘yin PIN kodi': 'PIN-код игры',
+  'Jonli viktorina: savollarni AI tuzadi, o‘yinchilar telefondan qo‘shiladi.': 'Живая викторина: вопросы составляет ИИ, участники подключаются с телефона.',
+  'Mavzu yozing yoki PDF/DOCX fayl yuklang – AI o‘zbek, rus yoki ingliz tilida savollar tayyorlaydi. Ekranda PIN va QR kod chiqadi, ishtirokchilar ro‘yxatdan o‘tmasdan qo‘shiladi. Ball to‘g‘rilik va tezlikka qarab beriladi.': 'Напишите тему или загрузите файл PDF/DOCX – ИИ подготовит вопросы на узбекском, русском или английском. На экране появятся PIN и QR-код, участники подключаются без регистрации. Баллы зависят от точности и скорости.',
+  'AI savol generatori: mavzu yoki fayldan': 'ИИ-генератор вопросов: по теме или из файла',
+  '6 xonali PIN va QR kod, 200 tagacha o‘yinchi': '6-значный PIN и QR-код, до 200 игроков',
+  'Har savoldan keyin reyting, oxirida g‘oliblar': 'Рейтинг после каждого вопроса, в конце – победители',
+  'Batafsil tahlil, PDF va Excel eksport': 'Подробная аналитика, экспорт в PDF и Excel',
+  'QuizPro’ni ochish': 'Открыть QuizPro',
+  'PIN bilan qo‘shilish': 'Войти по PIN',
 };

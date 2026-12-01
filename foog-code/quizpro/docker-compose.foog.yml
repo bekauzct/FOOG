@@ -1,0 +1,50 @@
+# foog.uz/quizpro uchun (FOOG serveri). Tashqi nginx – FOOG’niki: /quizpro -> web, /quizpro/api va /quizpro/socket.io -> server.
+# Portlar faqat ichkariga (127.0.0.1). Sozlamalar: /var/lib/foog/quizpro.env (deploy/install-quizpro.sh yaratadi).
+#   docker compose -p quizpro -f docker-compose.foog.yml --env-file /var/lib/foog/quizpro.env up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: quizpro
+      POSTGRES_USER: quizpro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quizpro -d quizpro"]
+      interval: 5s
+      retries: 10
+
+  server:
+    build: ./server
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgres://quizpro:${POSTGRES_PASSWORD}@db:5432/quizpro
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      CORS_ORIGINS: ${PUBLIC_URL:?set PUBLIC_URL}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      MAX_PLAYERS_PER_GAME: ${MAX_PLAYERS_PER_GAME:-200}
+    ports:
+      - "127.0.0.1:${SERVER_PORT:-4100}:4000"
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: ""
+        NEXT_PUBLIC_BASE_PATH: /quizpro
+    restart: unless-stopped
+    depends_on: [server]
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3100}:3000"
+
+volumes:
+  pgdata:

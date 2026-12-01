@@ -17,7 +17,7 @@ export default function Battle() {
   useEffect(() => { if (!busy) return; const t = setInterval(() => q.reload(), 4000); return () => clearInterval(t); }, [busy]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="page col" style={{ gap: 24, padding: '28px 16px 80px', maxWidth: 1080, margin: '0 auto' }}>
-      <section className="jg-hero">
+      <section className="jg-hero" data-tour="jg-hero">
         <div className="col" style={{ gap: 12, maxWidth: 560 }}>
           <span className="label ink"><Icon n="swords" size={16} /> Jonglyor Battle</span>
           <h1 className="t-page">To‘pni yerga tushirmang. Har bir zarba – 1 ball.</h1>
@@ -37,12 +37,12 @@ export default function Battle() {
       </section>
 
       <div className="jg-grid">
-        <div className="card col" style={{ padding: 18, gap: 12 }}>
+        <div className="card col" data-tour="jg-board" style={{ padding: 18, gap: 12 }}>
           <div className="row" style={{ gap: 10 }}><Icon n="leaderboard" size={22} style={{ color: 'var(--brand-ink)' }} /><b className="t-card">Reyting</b></div>
           <JuggleBoard />
         </div>
         {d && (
-          <div className="card col" style={{ padding: 18, gap: 12, alignSelf: 'start' }}>
+          <div className="card col" data-tour="jg-mine" style={{ padding: 18, gap: 12, alignSelf: 'start' }}>
             <b className="t-card">Urinishlarim</b>
             {!d.items.length ? <p className="c2 t-small">Hali urinish yo‘q. Birinchi videoni yozing!</p> : d.items.map((i) => {
               const [label, tone] = JUGGLE_STATUS[i.status];

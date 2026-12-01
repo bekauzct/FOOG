@@ -100,7 +100,7 @@ export default function Landing() {
       <header className="ld-nav">
         <Link href="/" style={{ width: 104, display: 'block' }} aria-label="FOOG"><FoogMark ink="var(--mark-ink)" primary="var(--mark-o)" accent="var(--mark-ink)" /></Link>
         <nav className="row hide-mobile" style={{ gap: 4 }}>
-          {([['how', 'Qanday ishlaydi'], ['booking', 'Stadionlar'], ['battle', 'Battle'], ['players', 'O‘yinchilar'], ['owners', 'Egalar uchun']] as const).map(([id, l]) => <button key={id} className="btn btn-ghost btn-sm" style={{ color: 'var(--text-2)' }} onClick={() => go(id)}>{t(l)}</button>)}
+          {([['how', 'Qanday ishlaydi'], ['booking', 'Stadionlar'], ['battle', 'Battle'], ['quizpro', 'QuizPro'], ['players', 'O‘yinchilar'], ['owners', 'Egalar uchun']] as const).map(([id, l]) => <button key={id} className="btn btn-ghost btn-sm" style={{ color: 'var(--text-2)' }} onClick={() => go(id)}>{t(l)}</button>)}
         </nav>
         <div className="row" style={{ gap: 8 }}>
           {/* Alohida ilova (nginx: /obyektivka/); kirmagan bo‘lsa – avval Telegram orqali kirish */}
@@ -214,6 +214,30 @@ export default function Landing() {
               <span className="c2 t-small">{t('Reyting hali bo‘sh. Birinchi rekordni siz qo‘ying!')}</span>
             </div>
           )}
+        </div>
+      </section>
+
+      <section id="quizpro" className="ld-sec ld-split" data-tour="quizpro">
+        {/* QuizPro – alohida ilova (nginx: /quizpro), shuning uchun oddiy <a> */}
+        <div className="card col" style={{ padding: 0, overflow: 'hidden', alignSelf: 'center' }}>
+          <div className="col" style={{ gap: 10, padding: 22, background: 'linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)', color: '#fff' }}>
+            <span className="mono" style={{ fontSize: 12, opacity: 0.8 }}>{t('O‘yin PIN kodi')}</span>
+            <span className="mono" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '.12em' }}>312 177</span>
+            <span style={{ fontSize: 13, opacity: 0.85 }}>foog.uz/quizpro/join</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: 14 }}>
+            {([['#e11d48', 'Samarqand'], ['#1d6fd1', 'Toshkent'], ['#d99a00', 'Buxoro'], ['#268a0b', 'Namangan']] as const).map(([c, x]) => <span key={x} style={{ background: c, color: '#fff', borderRadius: 12, padding: '16px 10px', textAlign: 'center', fontWeight: 700 }}>{x}</span>)}
+          </div>
+        </div>
+        <div className="col" style={{ gap: 16, justifyContent: 'center' }}>
+          <span className="label ink row" style={{ gap: 6 }}><Icon n="quiz" size={16} />QuizPro</span>
+          <h2 className="t-h1">{t('Jonli viktorina: savollarni AI tuzadi, o‘yinchilar telefondan qo‘shiladi.')}</h2>
+          <p className="c2" style={{ fontSize: 17, lineHeight: 1.55 }}>{t('Mavzu yozing yoki PDF/DOCX fayl yuklang – AI o‘zbek, rus yoki ingliz tilida savollar tayyorlaydi. Ekranda PIN va QR kod chiqadi, ishtirokchilar ro‘yxatdan o‘tmasdan qo‘shiladi. Ball to‘g‘rilik va tezlikka qarab beriladi.')}</p>
+          {['AI savol generatori: mavzu yoki fayldan', '6 xonali PIN va QR kod, 200 tagacha o‘yinchi', 'Har savoldan keyin reyting, oxirida g‘oliblar', 'Batafsil tahlil, PDF va Excel eksport'].map((x) => <span key={x} className="row" style={{ gap: 10, fontSize: 15 }}><Icon n="check_circle" size={20} style={{ color: 'var(--success)' }} />{t(x)}</span>)}
+          <div className="row wrap" style={{ gap: 10 }}>
+            <a href="/quizpro" className="btn btn-primary"><Icon n="quiz" size={20} />{t('QuizPro’ni ochish')}</a>
+            <a href="/quizpro/join" className="btn btn-outline"><Icon n="pin" size={20} />{t('PIN bilan qo‘shilish')}</a>
+          </div>
         </div>
       </section>
 
