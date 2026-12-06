@@ -1,0 +1,86 @@
+[
+  {
+    "id": "karakalpakstan",
+    "uz": "Qoraqalpogʻiston Respublikasi",
+    "ru": "Республика Каракалпакстан",
+    "en": "Republic of Karakalpakstan"
+  },
+  {
+    "id": "andijan",
+    "uz": "Andijon",
+    "ru": "Андижанская",
+    "en": "Andijan"
+  },
+  {
+    "id": "bukhara",
+    "uz": "Buxoro",
+    "ru": "Бухарская",
+    "en": "Bukhara"
+  },
+  {
+    "id": "fergana",
+    "uz": "Fargʻona",
+    "ru": "Ферганская",
+    "en": "Fergana"
+  },
+  {
+    "id": "jizzakh",
+    "uz": "Jizzax",
+    "ru": "Джизакская",
+    "en": "Jizzakh"
+  },
+  {
+    "id": "khorezm",
+    "uz": "Xorazm",
+    "ru": "Хорезмская",
+    "en": "Khorezm"
+  },
+  {
+    "id": "namangan",
+    "uz": "Namangan",
+    "ru": "Наманганская",
+    "en": "Namangan"
+  },
+  {
+    "id": "navoi",
+    "uz": "Navoiy",
+    "ru": "Навоийская",
+    "en": "Navoi"
+  },
+  {
+    "id": "kashkadarya",
+    "uz": "Qashqadaryo",
+    "ru": "Кашкадарьинская",
+    "en": "Kashkadarya"
+  },
+  {
+    "id": "samarkand",
+    "uz": "Samarqand",
+    "ru": "Самаркандская",
+    "en": "Samarkand"
+  },
+  {
+    "id": "syrdarya",
+    "uz": "Sirdaryo",
+    "ru": "Сырдарьинская",
+    "en": "Syrdarya"
+  },
+  {
+    "id": "surkhandarya",
+    "uz": "Surxondaryo",
+    "ru": "Сурхандарьинская",
+    "en": "Surkhandarya"
+  },
+  {
+    "id": "tashkent_region",
+    "uz": "Toshkent viloyati",
+    "ru": "Ташкентская область",
+    "en": "Tashkent region"
+  },
+  {
+    "id": "tashkent_city",
+    "uz": "Toshkent shahri",
+    "ru": "г. Ташкент",
+    "en": "Tashkent city"
+  }
+]

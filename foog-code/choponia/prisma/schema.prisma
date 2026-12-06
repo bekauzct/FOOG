@@ -1,0 +1,176 @@
+// Choʻpon AI — maʼlumotlar modeli.
+// Standart: SQLite (bitta fayl, serverda alohida baza kerak emas).
+// PostgreSQL ga oʻtish: provider = "postgresql" va DATABASE_URL ni oʻzgartiring.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FARMER
+  ADMIN
+}
+
+model User {
+  id        String     @id @default(cuid())
+  phone     String     @unique
+  name      String?
+  locale    String     @default("uz")
+  role      Role       @default(FARMER)
+  farms     Farm[]
+  sessions  Session[]
+  tokens    ApiToken[]
+  createdAt DateTime   @default(now())
+}
+
+model Farm {
+  id        String    @id @default(cuid())
+  name      String
+  region    String
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  sheep     Sheep[]
+  expenses  Expense[]
+  createdAt DateTime  @default(now())
+}
+
+enum SheepStatus {
+  ACTIVE
+  SOLD
+  DEAD
+  LOST
+}
+
+model Sheep {
+  id            String      @id @default(cuid())
+  farmId        String
+  farm          Farm        @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  name          String
+  tagId         String?     @unique // quloq birkasi ID, masalan UZ-SAM-260417
+  ageLabel      String?
+  birthDate     DateTime?
+  purchasePrice Int         @default(0) // soʻm
+  purchasedAt   DateTime?
+  status        SheepStatus @default(ACTIVE)
+  note          String?
+  expenses      Expense[]
+  createdAt     DateTime    @default(now())
+
+  @@index([farmId])
+}
+
+enum ExpenseCategory {
+  BUY
+  FEED
+  MED
+  VET
+  TRANSPORT
+  OTHER
+}
+
+model Expense {
+  id        String          @id @default(cuid())
+  farmId    String
+  farm      Farm            @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  sheepId   String? // null = butun suruvga umumiy
+  sheep     Sheep?          @relation(fields: [sheepId], references: [id], onDelete: SetNull)
+  category  ExpenseCategory
+  name      String
+  quantity  Float?
+  unit      String? // kg, bogʻ, dona, l
+  amount    Int // soʻm
+  date      DateTime        @default(now())
+  note      String?
+  createdAt DateTime        @default(now())
+
+  @@index([farmId, date])
+}
+
+model Lead {
+  id         String   @id @default(cuid())
+  name       String
+  phone      String
+  region     String
+  sheepCount Int?
+  message    String?
+  locale     String
+  status     String   @default("NEW") // NEW | CALLED | DONE
+  ip         String?
+  createdAt  DateTime @default(now())
+}
+
+// ---------- Autentifikatsiya ----------
+
+model OtpCode {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([phone, createdAt])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+// Shaxsiy MCP/API tokenlari va OAuth access/refresh tokenlari
+model ApiToken {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       String    @default("personal") // personal | oauth_access | oauth_refresh
+  name       String
+  prefix     String // koʻrsatish uchun: chp_ab12…
+  tokenHash  String    @unique
+  clientId   String?
+  scope      String    @default("farm")
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model OAuthClient {
+  id           String   @id // client_id
+  name         String
+  redirectUris String // JSON massiv
+  createdAt    DateTime @default(now())
+}
+
+model OAuthCode {
+  id            String   @id @default(cuid())
+  codeHash      String   @unique
+  clientId      String
+  userId        String
+  redirectUri   String
+  codeChallenge String
+  scope         String   @default("farm")
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime @default(now())
+}
+
+// Oddiy rate-limit hisoblagichi (bitta server nusxasi uchun yetarli)
+model RateHit {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}

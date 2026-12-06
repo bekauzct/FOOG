@@ -1,0 +1,95 @@
+{
+  "farm": {
+    "name": "Namuna ferma",
+    "region": "Samarqand",
+    "owner": {
+      "name": "Bahodir",
+      "phone": "+998901234567"
+    }
+  },
+  "asOf": "2026-11-29",
+  "sheep": [
+    {
+      "name": "Zita",
+      "ageLabel": "2 yosh",
+      "purchasePrice": 6000000
+    },
+    {
+      "name": "Gita",
+      "ageLabel": "6 oylik",
+      "purchasePrice": 5000000
+    },
+    {
+      "name": "Raj Kapur",
+      "ageLabel": "10 oylik",
+      "purchasePrice": 6000000
+    }
+  ],
+  "expenses": [
+    {
+      "category": "FEED",
+      "name": "Bugʻdoy + makka aralashmasi",
+      "quantity": 15,
+      "unit": "kg",
+      "amount": 75000
+    },
+    {
+      "category": "FEED",
+      "name": "Arpa",
+      "quantity": 15,
+      "unit": "kg",
+      "amount": 75000
+    },
+    {
+      "category": "FEED",
+      "name": "Raps shrot",
+      "quantity": 5,
+      "unit": "kg",
+      "amount": 30000
+    },
+    {
+      "category": "FEED",
+      "name": "Silos",
+      "quantity": 40,
+      "unit": "kg",
+      "amount": 40000
+    },
+    {
+      "category": "FEED",
+      "name": "Kepak",
+      "quantity": 50,
+      "unit": "kg",
+      "amount": 90000
+    },
+    {
+      "category": "FEED",
+      "name": "Beda",
+      "quantity": 100,
+      "unit": "bogʻ",
+      "amount": 1000000
+    },
+    {
+      "category": "MED",
+      "name": "Albendazol + margansovka",
+      "amount": 30000
+    },
+    {
+      "category": "MED",
+      "name": "Novavet vitamin",
+      "amount": 15000
+    },
+    {
+      "category": "MED",
+      "name": "Tuz",
+      "amount": 35000
+    }
+  ],
+  "expectedTotals": {
+    "BUY": 17000000,
+    "FEED": 1310000,
+    "MED": 80000,
+    "TOTAL": 18390000,
+    "perSheep": 6130000,
+    "feedingPctOfBuy": 8.2
+  }
+}

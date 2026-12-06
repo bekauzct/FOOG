@@ -6,8 +6,10 @@ Toshkentdagi futbolchilar va stadionlar uchun veb-sayt. Faqat veb (mobil ilova y
 foog-code/
   api/   Express + TypeScript + Prisma (PostgreSQL) + Redis + WebSocket (ws) + Telegram bot
   web/   Next.js 14 (App Router, TypeScript)
-  deploy/ nginx.conf, ecosystem.config.js (PM2)
+  deploy/ nginx.conf, ecosystem.config.js (PM2), install*.sh
   docker-compose.yml  PostgreSQL 16 + Redis 7
+  quizpro/   foog.uz/quizpro – jonli viktorina (deploy/install-quizpro.sh)
+  choponia/  foog.uz/choponia – Choʻpon AI, qoʻychilik platformasi + MCP (deploy/install-choponia.sh, choponia/README.md)
 ```
 
 ## Lokal ishga tushirish
