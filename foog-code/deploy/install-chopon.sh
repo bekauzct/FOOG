@@ -116,14 +116,15 @@ module.exports = {
   apps: [
     { name: 'chopon-api', cwd: '$SRC/apps/api', script: 'dist/main.js', env: { NODE_ENV: 'production' }, max_memory_restart: '500M' },
     { name: 'chopon-worker', cwd: '$SRC/apps/api', script: 'dist/worker.js', env: { NODE_ENV: 'production' }, max_memory_restart: '500M' },
-    { name: 'chopon-web', cwd: '$SRC/apps/web', script: 'node_modules/next/dist/bin/next', args: 'start -p $WEB_PORT -H 127.0.0.1', env: { NODE_ENV: 'production', NEXT_PUBLIC_BASE_PATH: '$PREFIX' } },
+    { name: 'chopon-web', cwd: '$SRC/apps/web', script: 'node_modules/next/dist/bin/next', args: 'start -p $WEB_PORT', env: { NODE_ENV: 'production', NEXT_PUBLIC_BASE_PATH: '$PREFIX' } },
   ],
 };
 JS
 chown "$APP_USER:$APP_USER" "$DIR/ecosystem.foog.config.js"
 # next bin workspace’da yuqoriga ko'tarilgan bo'lishi mumkin
 [ -e "$SRC/apps/web/node_modules/next/dist/bin/next" ] || sed -i "s#script: 'node_modules/next/dist/bin/next'#script: '$SRC/node_modules/next/dist/bin/next'#" "$DIR/ecosystem.foog.config.js"
-as_app "pm2 startOrReload '$DIR/ecosystem.foog.config.js' --update-env && pm2 save" >/dev/null
+# -H bilan bog'langan eski jarayon qolmasin (u o'zini localhost deb bilib, localhost:PORT ga yo'naltirardi): qaytadan ishga tushiriladi
+as_app "pm2 delete chopon-api chopon-worker chopon-web >/dev/null 2>&1; pm2 start '$DIR/ecosystem.foog.config.js' && pm2 save" >/dev/null
 
 # ---------------------------------------------------------------- FOOG boti → Cho‘pon
 say "FOOG botini Cho‘pon’ga ulash…"
@@ -164,12 +165,15 @@ nginx -t -q && systemctl reload nginx
 say "Tekshirilmoqda…"
 for _ in $(seq 1 30); do curl -fsS "http://127.0.0.1:$API_PORT/health" >/dev/null 2>&1 && break; sleep 2; done
 H=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$API_PORT/health" || true)
-W=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN$PREFIX" || true)
+for _ in $(seq 1 20); do curl -fsS -o /dev/null "http://127.0.0.1:$WEB_PORT$PREFIX/uz" 2>/dev/null && break; sleep 2; done
+W=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN$PREFIX/uz" || true)
+LOC=$(curl -s -o /dev/null -w '%{redirect_url}' "https://$DOMAIN$PREFIX" || true)
 F=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN" || true)
 Q=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/quizpro" || true)
 echo "================================================================"
 echo " Cho‘pon AI: https://$DOMAIN$PREFIX"
-echo "   API: $H (200)   Sayt: $W (200/307)   FOOG: $F   QuizPro: $Q"
+echo "   API: $H (200)   Sayt: $W (200)   FOOG: $F   QuizPro: $Q"
+echo "   Yo'naltirish: $LOC (https://$DOMAIN$PREFIX/uz bo'lishi kerak)"
 echo "   Telegram: @$BOT_USERNAME (FOOG boti orqali)"
 echo "   Loglar:  sudo -u $APP_USER pm2 logs chopon-api --lines 50"
 echo "   Yangilash: shu skriptni qayta ishga tushiring"
