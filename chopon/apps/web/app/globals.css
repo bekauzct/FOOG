@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root { color-scheme: light; }
+  .dark { color-scheme: dark; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-cream text-charcoal-900 antialiased dark:bg-charcoal-950 dark:text-charcoal-100;
+    font-feature-settings: 'tnum' 1;
+  }
+  *:focus-visible { @apply outline-none ring-2 ring-forest-500 ring-offset-2 ring-offset-cream dark:ring-offset-charcoal-950; }
+}
+
+@layer utilities {
+  .num { font-variant-numeric: tabular-nums; }
+}

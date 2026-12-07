@@ -1,0 +1,20 @@
+{
+  "name": "chopon",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @chopon/api",
+    "dev:worker": "npm run dev:worker -w @chopon/api",
+    "dev:web": "npm run dev -w @chopon/web",
+    "test": "npm test -w @chopon/api",
+    "typecheck": "npm run typecheck -w @chopon/api && npm run typecheck -w @chopon/web"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.34"
+    }
+  }
+}

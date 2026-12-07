@@ -1,0 +1,20 @@
+# Cho'pon AI — local infra. Separate ports from foog (5432/6379) so both can run side by side.
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: chopon
+      POSTGRES_PASSWORD: chopon
+      POSTGRES_DB: chopon
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [pg:/var/lib/postgresql/data]
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports: ["127.0.0.1:6380:6379"]
+    volumes: [redis:/data]
+volumes:
+  pg:
+  redis:
