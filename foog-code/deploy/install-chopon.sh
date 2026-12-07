@@ -37,11 +37,14 @@ BOT_TOKEN="$(envget TELEGRAM_BOT_TOKEN "$FOOG_ENV")"
 BOT_USERNAME="$(envget TELEGRAM_BOT_USERNAME "$FOOG_ENV")"
 [ -n "$BOT_TOKEN" ] && [ -n "$BOT_USERNAME" ] || die "FOOG’da Telegram bot sozlanmagan ($FOOG_ENV)"
 
-for P in $API_PORT $WEB_PORT; do
-  if ss -ltnp "sport = :$P" | grep -q LISTEN && ! ss -ltnp "sport = :$P" | grep -q node; then
-    die "$P-port boshqa dastur bilan band"
-  fi
-done
+# Portni o'zimizning (PM2 dagi chopon-*) jarayon egallagan bo'lsa – qayta o'rnatish, xato emas
+if ! sudo -H -u "$APP_USER" pm2 describe chopon-api >/dev/null 2>&1 && ! sudo -H -u "$APP_USER" pm2 describe chopon-web >/dev/null 2>&1; then
+  for P in $API_PORT $WEB_PORT; do
+    if ss -ltn "sport = :$P" | grep -q LISTEN; then
+      die "$P-port boshqa dastur bilan band: $(ss -ltnp "sport = :$P" | grep -o 'users:(("[^"]*"' | head -1)"
+    fi
+  done
+fi
 
 # ---------------------------------------------------------------- kod
 say "Kod GitHub’dan olinmoqda ($BRANCH)…"
