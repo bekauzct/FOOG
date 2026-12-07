@@ -15,7 +15,8 @@
  */
 import { useUiStore } from './store';
 
-const BASE = '/api/v1';
+// basePath is not applied to fetch() automatically, so prefix it here.
+const BASE = `${(process.env.NEXT_PUBLIC_BASE_PATH ?? '').replace(/\/$/, '')}/api/v1`;
 
 // ─────────────────────────── Domain types (match apps/api controllers) ───────────────────────────
 

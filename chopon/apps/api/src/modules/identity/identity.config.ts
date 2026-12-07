@@ -23,4 +23,5 @@ export function identityConfig() {
 export const COOKIE_ACCESS = 'chopon_at';
 export const COOKIE_REFRESH = 'chopon_rt';
 export const COOKIE_CSRF = 'chopon_csrf';
-export const REFRESH_COOKIE_PATH = '/api/v1/auth';
+// Browser-visible path of the auth routes. Behind a sub-path proxy (foog.uz/ai_invest) set PUBLIC_PATH_PREFIX=/ai_invest.
+export const REFRESH_COOKIE_PATH = `${(process.env.PUBLIC_PATH_PREFIX ?? '').replace(/\/$/, '')}/api/v1/auth`;

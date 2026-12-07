@@ -17,5 +17,5 @@ export default function middleware(req: NextRequest) {
 
 export const config = {
   // Skip API proxy, Next internals and static files
-  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
+  matcher: ['/', '/((?!api|_next|_vercel|.*\\..*).*)'],
 };
