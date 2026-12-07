@@ -17,11 +17,42 @@ type TgUpdate = {
 };
 
 /** Telegram bot: /start <token> → raqam so‘raydi → raqamni login tokeniga bog‘laydi */
+// Bitta bot – ikki ilova: Telegram bitta botga faqat bitta webhook beradi, shuning uchun FOOG’da topilmagan
+// kirish tokeni (/start <token>) va shu foydalanuvchining keyingi xabarlari (raqam ulashish) Cho‘pon’ga uzatiladi.
+const FWD_TTL = 15 * 60;
+async function forwardToChopon(u: TgUpdate) {
+  try {
+    const r = await fetch(env.choponWebhookUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-telegram-bot-api-secret-token': env.choponWebhookSecret },
+      body: JSON.stringify(u),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) console.warn('[bot] chopon webhook javobi', r.status);
+  } catch (e) {
+    console.warn('[bot] chopon’ga uzatib bo‘lmadi:', (e as Error).message);
+  }
+}
+
 export async function handleUpdate(u: TgUpdate) {
   if (u.callback_query) return handleCallback(u.callback_query);
   const m = u.message;
   if (!m?.from) return;
   const chatId = m.chat.id;
+  if (env.choponWebhookUrl && chatId === m.from.id) {
+    const fwdKey = `tgfwd:${m.from.id}`;
+    const startToken = m.text?.match(/^\/start(?:@\w+)?\s+(\S+)$/)?.[1];
+    if (startToken) {
+      if (!(await getLogin(startToken))) {
+        await redis.set(fwdKey, '1', 'EX', FWD_TTL);
+        return forwardToChopon(u);
+      }
+      await redis.del(fwdKey); // FOOG’ga kirmoqda
+    } else if (await redis.get(fwdKey)) {
+      if (m.contact) await redis.del(fwdKey);
+      return forwardToChopon(u);
+    }
+  }
   // Admin buyruqlari (to‘lovlar, kartalar, tarif) – faqat shaxsiy chatda va faqat adminlar uchun
   if (m.text && !m.text.startsWith('/start') && chatId === m.from.id && (await handleAdminMessage(chatId, m.text))) return;
   if (m.text?.startsWith('/start')) {

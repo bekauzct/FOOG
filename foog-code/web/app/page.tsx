@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import FoogMark from '@/components/FoogMark';
 import { ThemeButton, useThemeState } from '@/components/TopBar';
 import { Avatar, Btn, Icon } from '@/components/ui';
+import FermaLink from '@/components/FermaLink';
 import ObyektivkaLink from '@/components/ObyektivkaLink';
 import { get, post } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -104,6 +105,7 @@ export default function Landing() {
         </nav>
         <div className="row" style={{ gap: 8 }}>
           {/* Alohida ilova (nginx: /obyektivka/); kirmagan bo‘lsa – avval Telegram orqali kirish */}
+          <FermaLink />
           <ObyektivkaLink signedIn={!!me} />
           <LangSwitch />
           <ThemeButton />
