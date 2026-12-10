@@ -55,6 +55,14 @@ find $BACKUPS -name 'foogpro-*.tgz' -mtime +14 -delete
 CRON
 chmod +x /etc/cron.daily/foogpro-backup
 
+systemctl stop foogpro >/dev/null 2>&1 || true
+sleep 1
+port_busy(){ ss -ltnH "sport = :$1" 2>/dev/null | grep -q . ; }
+START_PORT="$PORT"
+while port_busy "$PORT"; do
+  echo "port $PORT band (boshqa dastur ishlatyapti) — keyingisini sinayman"
+  PORT=$((PORT+1)); [ "$PORT" -lt $((START_PORT+100)) ] || die "bo'sh port topilmadi"
+done
 say "4/7 systemd xizmati (port $PORT)"
 cat > /etc/systemd/system/foogpro.service <<UNIT
 [Unit]
@@ -82,7 +90,7 @@ systemctl daemon-reload
 systemctl enable foogpro >/dev/null 2>&1
 systemctl restart foogpro
 sleep 2
-curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null || { journalctl -u foogpro -n 30 --no-pager; die "foogpro xizmati ishga tushmadi"; }
+curl -fsS "http://127.0.0.1:$PORT/api/health" 2>/dev/null | grep -q '"players"' || { journalctl -u foogpro -n 30 --no-pager; die "foogpro xizmati ishga tushmadi"; }
 echo "xizmat ishlayapti"
 
 say "5/7 nginx: https://$DOMAIN/foogpro/"
@@ -167,7 +175,7 @@ systemctl reload nginx
 
 say "6/7 Tekshiruv"
 sleep 1
-if curl -fsS "https://$DOMAIN/foogpro/api/health"; then echo; else echo "(https orqali tekshirib bo'lmadi — DNS/SSL ni tekshiring; lokal xizmat ishlayapti)"; fi
+if curl -fsS "https://$DOMAIN/foogpro/api/health" | grep '"players"'; then echo "foog.uz/foogpro to'g'ri ishlayapti"; else echo "(https orqali tekshirib bo'lmadi — DNS/SSL ni tekshiring; lokal xizmat ishlayapti)"; fi
 
 say "7/7 Tayyor!"
 echo "O'yin:        https://$DOMAIN/foogpro/"
