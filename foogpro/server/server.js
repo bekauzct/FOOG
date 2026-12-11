@@ -12,6 +12,13 @@ const GAME = process.env.GAME_DIR || path.join(__dirname, '..', 'game');
 const MAX_M = 10; // mahallada eng ko'pi bilan 10 kishi
 const MNAMES = [['Yangiobod', '#ff7a1a'], ['Qorasuv', '#e8414a'], ['Bozor', '#8a5cf0'], ['Olmazor', '#3a8ee6'], ["Chorbog'", '#ffd23f'], ['Navbahor', '#2fb36b'], ['Bodomzor', '#e274a4'], ['Tepalik', '#5a3a22']];
 
+// Barcha mahallalar to'lganda shu ro'yxatdan yangi mahalla ochiladi, ro'yxat tugasa "Mahalla N"
+const MEXTRA = ['Chilonzor', 'Yunusobod', 'Sergeli', 'Mirobod', 'Uchtepa', 'Yakkasaroy', 'Bektemir', 'Shayxontohur', 'Bunyodkor', 'Beshyog\'och', 'Ko\'kcha', 'Qatortol', 'Chimboy', 'Bog\'ishamol', 'Oqtepa', 'Qo\'yliq'];
+const MCOLORS = ['#ff7a1a', '#e8414a', '#8a5cf0', '#3a8ee6', '#ffd23f', '#2fb36b', '#e274a4', '#5a3a22', '#1fb5a8', '#c8f53a'];
+const REF_BONUS = 5000; // taklif havolasi orqali kelganda: yangi o'yinchiga ham, taklif qilganga ham
+const REF_DAY_CAP = 10; // bir o'yinchi kuniga eng ko'pi bilan 10 ta taklif uchun bonus oladi
+const STATS_KEY = process.env.STATS_KEY || ''; // bo'sh bo'lsa /api/stats yopiq, faqat `node stats.js` ishlaydi
+
 fs.mkdirSync(path.join(DATA, 'players'), { recursive: true });
 const WFILE = path.join(DATA, 'world.json');
 
@@ -26,12 +33,74 @@ try { W = JSON.parse(fs.readFileSync(WFILE, 'utf8')); } catch (e) { W = null; }
 if (!W || !Array.isArray(W.mahallas)) {
   W = { mahallas: MNAMES.map(([name, c]) => ({ name, c, owner: null, members: [] })), players: {} };
 }
+function addMahalla() {
+  const used = new Set(W.mahallas.map(m => m.name));
+  let name = MEXTRA.find(n => !used.has(n));
+  for (let n = W.mahallas.length + 1; !name; n++) if (!used.has('Mahalla ' + n)) name = 'Mahalla ' + n;
+  W.mahallas.push({ name, c: MCOLORS[W.mahallas.length % MCOLORS.length], owner: null, members: [] });
+  return W.mahallas.length - 1;
+}
+// Hech bo'lmasa bitta mahallada joy bo'lsin: hammasi to'lsa, yangisi ochiladi
+function ensureOpen() {
+  if (!W.mahallas.some(m => m.members.length < MAX_M)) addMahalla();
+}
+ensureOpen();
+
+// ---------- Kunlik statistika (Toshkent vaqti bo'yicha) ----------
+const SFILE = path.join(DATA, 'stats.json');
+const dayKey = (t = Date.now()) => new Date(t + 5 * 3600e3).toISOString().slice(0, 10);
+let S;
+try { S = JSON.parse(fs.readFileSync(SFILE, 'utf8')); } catch (e) { S = null; }
+if (!S || typeof S.days !== 'object') S = { days: {} };
+function today() {
+  const k = dayKey();
+  if (!S.days[k]) {
+    S.days[k] = { new: [], active: [], viaRef: 0, src: {} };
+    const keys = Object.keys(S.days).sort();
+    // 14 kundan eskilarida o'yinchilar ro'yxati o'rniga faqat sonlar qoladi
+    for (const d of keys.slice(0, -14)) {
+      const v = S.days[d];
+      if (Array.isArray(v.new)) v.new = v.new.length;
+      if (Array.isArray(v.active)) v.active = v.active.length;
+    }
+    for (const d of keys.slice(0, -400)) delete S.days[d];
+  }
+  return S.days[k];
+}
+let sTimer = null;
+function saveStats() {
+  clearTimeout(sTimer);
+  sTimer = setTimeout(() => { try { writeAtomic(SFILE, JSON.stringify(S)); } catch (e) { console.error('stats save', e); } }, 1000);
+}
+function markActive(pid) {
+  const d = today();
+  if (!d.active.includes(pid)) { d.active.push(pid); saveStats(); }
+}
+function markNew(pid, src, viaRef) {
+  const d = today();
+  d.new.push(pid);
+  if (!d.active.includes(pid)) d.active.push(pid);
+  if (viaRef) d.viaRef++;
+  if (src) d.src[src] = (d.src[src] || 0) + 1;
+  saveStats();
+}
+function statsSummary(n) {
+  const keys = Object.keys(S.days).sort().slice(-n);
+  const cnt = v => (Array.isArray(v) ? v.length : v || 0);
+  return keys.map((k, i) => {
+    const v = S.days[k], prev = i > 0 ? S.days[keys[i - 1]] : null;
+    let back = null; // kecha kelganlardan nechtasi bugun yana o'ynadi
+    if (prev && Array.isArray(prev.new) && Array.isArray(v.active) && prev.new.length) back = prev.new.filter(p => v.active.includes(p)).length + '/' + prev.new.length;
+    return { day: k, new: cnt(v.new), active: cnt(v.active), viaRef: v.viaRef || 0, back, src: v.src || {} };
+  });
+}
+
 let wTimer = null;
 function saveWorld() {
   clearTimeout(wTimer);
   wTimer = setTimeout(() => { try { writeAtomic(WFILE, JSON.stringify(W)); } catch (e) { console.error('world save', e); } }, 300);
 }
-process.on('SIGTERM', () => { try { writeAtomic(WFILE, JSON.stringify(W)); } catch (e) {} process.exit(0); });
+process.on('SIGTERM', () => { try { writeAtomic(WFILE, JSON.stringify(W)); } catch (e) {} try { writeAtomic(SFILE, JSON.stringify(S)); } catch (e) {} process.exit(0); });
 
 const hash = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const clean = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').slice(0, n);
@@ -40,6 +109,8 @@ function cleanLook(l) {
   const col = v => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : undefined);
   return { name: clean(l.name, 16) || 'Futbolchi', skin: col(l.skin), hair: clean(l.hair, 10), hc: col(l.hc), shirt: col(l.shirt), shorts: col(l.shorts), num: Number(l.num) || 10 };
 }
+// refs: havola orqali kelgan do'stlar soni, refEarned: shu uchun jami bonus (o'yin buni o'zi qo'shadi)
+const refInfo = p => ({ refs: p.refs || 0, refEarned: p.refEarned || 0 });
 function homeOf(pid) { return W.mahallas.findIndex(m => m.members.includes(pid)); }
 function pub(pid) {
   const p = W.players[pid];
@@ -55,6 +126,7 @@ function auth(b) {
   const p = b && W.players[b.pid];
   if (!p || !b.token || p.tokenHash !== hash(b.token)) return null;
   p.last = Date.now();
+  markActive(p.id);
   return p;
 }
 
@@ -93,12 +165,16 @@ function serveStatic(req, res, p) {
 async function api(req, res, route, q) {
   const M = req.method;
   if (route === 'health') return send(res, 200, { ok: true, players: Object.keys(W.players).length });
+  if (route === 'stats' && M === 'GET') {
+    if (!STATS_KEY || q.get('key') !== STATS_KEY) return send(res, 403, { error: 'yopiq' });
+    return send(res, 200, { players: Object.keys(W.players).length, mahallas: W.mahallas.length, days: statsSummary(30) });
+  }
   if (route === 'world' && M === 'GET') return send(res, 200, { world: pubWorld() });
   if (route === 'save' && M === 'GET') {
     const p = auth({ pid: q.get('pid'), token: q.get('token') });
     if (!p) return send(res, 401, { error: "Kod noto'g'ri" });
     let data = null; try { data = JSON.parse(fs.readFileSync(path.join(DATA, 'players', p.id + '.json'), 'utf8')); } catch (e) {}
-    return send(res, 200, { data, home: homeOf(p.id), world: pubWorld(), invites: p.invites || [] });
+    return send(res, 200, { data, home: homeOf(p.id), world: pubWorld(), invites: p.invites || [], ...refInfo(p) });
   }
   if (M !== 'POST' && M !== 'PUT') return send(res, 405, { error: 'method' });
   const b = await readBody(req, route === 'save' ? 400000 : 20000);
@@ -107,13 +183,33 @@ async function api(req, res, route, q) {
     const pid = crypto.randomBytes(5).toString('hex');
     const token = crypto.randomBytes(18).toString('base64url');
     const look = cleanLook(b.look);
+    const src = clean(b.src, 24).toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    const inviter = typeof b.ref === 'string' ? W.players[b.ref] : null;
     W.players[pid] = { id: pid, name: look.name, look, tokenHash: hash(token), created: Date.now(), last: Date.now(), r: 30, bp: 100, invites: [] };
-    const open = W.mahallas.map((m, i) => i).filter(i => W.mahallas[i].members.length < MAX_M);
-    if (!open.length) return send(res, 503, { error: "Hamma mahallalar to'la" });
-    const home = open[Math.floor(Math.random() * open.length)];
+    ensureOpen();
+    // Taklif havolasi bilan kelgan bo'lsa, iloji bo'lsa taklif qilganning mahallasiga tushadi
+    let home = inviter ? homeOf(inviter.id) : -1;
+    if (home < 0 || W.mahallas[home].members.length >= MAX_M) {
+      const open = W.mahallas.map((m, i) => i).filter(i => W.mahallas[i].members.length < MAX_M);
+      home = open[Math.floor(Math.random() * open.length)];
+    }
     W.mahallas[home].members.push(pid);
+    let bonus = 0;
+    if (inviter) {
+      W.players[pid].ref = inviter.id;
+      const d = dayKey();
+      if (inviter.refDay !== d) { inviter.refDay = d; inviter.refToday = 0; }
+      inviter.refs = (inviter.refs || 0) + 1;
+      if (inviter.refToday < REF_DAY_CAP) {
+        inviter.refToday++;
+        inviter.refEarned = (inviter.refEarned || 0) + REF_BONUS;
+        bonus = REF_BONUS;
+      }
+    }
+    ensureOpen();
+    markNew(pid, src, !!inviter);
     saveWorld();
-    return send(res, 200, { pid, token, home, world: pubWorld() });
+    return send(res, 200, { pid, token, home, world: pubWorld(), refBonus: bonus, refFrom: inviter ? inviter.name : null });
   }
   const p = auth(b);
   if (!p) return send(res, 401, { error: "Kod noto'g'ri" });
@@ -125,9 +221,9 @@ async function api(req, res, route, q) {
     if (b.data.stats) { const s = b.data.stats; p.r = Math.round(((+s.tezlik || 30) + (+s.zarba || 30) + (+s.pas || 30) + (+s.dribling || 30) + (+s.chidam || 30)) / 5); }
     if (b.data.bp != null) p.bp = Math.max(0, Math.round(+b.data.bp) || 0);
     saveWorld();
-    return send(res, 200, { ok: true, home: homeOf(p.id), invites: p.invites || [] });
+    return send(res, 200, { ok: true, home: homeOf(p.id), invites: p.invites || [], ...refInfo(p) });
   }
-  if (route === 'me') return send(res, 200, { home: homeOf(p.id), world: pubWorld(), invites: p.invites || [] });
+  if (route === 'me') return send(res, 200, { home: homeOf(p.id), world: pubWorld(), invites: p.invites || [], ...refInfo(p) });
   if (route === 'move') {
     const to = Number(b.to), from = homeOf(p.id);
     if (!W.mahallas[to]) return send(res, 400, { error: 'mahalla' });
@@ -136,6 +232,7 @@ async function api(req, res, route, q) {
     if (from >= 0) W.mahallas[from].members = W.mahallas[from].members.filter(x => x !== p.id);
     W.mahallas[to].members.push(p.id);
     p.invites = (p.invites || []).filter(v => v.m !== to);
+    ensureOpen();
     saveWorld();
     return send(res, 200, { home: to, world: pubWorld() });
   }
