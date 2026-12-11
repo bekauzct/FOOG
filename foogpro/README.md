@@ -31,3 +31,23 @@ Sozlamalar: `DOMAIN=foog.uz PORT=4100 BRANCH=main` (skriptdan oldin yozib o'zgar
 | `POST move {to}` | ko'chish (mahallada eng ko'pi 10 kishi) |
 | `POST buy {m}` | mahallani sotib olish (bitta egasi bo'ladi) |
 | `POST invite {to}`, `POST invite-reject {m}` | real o'yinchiga taklif |
+| `POST join {look, ref, src}` | `ref` — taklif qilgan o'yinchi ID'si (havoladagi `?ref=`), `src` — qayerdan keldi (`?utm_source=`) |
+| `GET stats?key=...` | kunlik statistika (faqat `STATS_KEY` o'rnatilgan bo'lsa ochiq) |
+
+## O'sish: mahallalar, taklif havolasi, statistika
+
+- **Mahallalar to'lmaydi:** barcha mahallalar 10/10 bo'lsa, server avtomatik yangi mahalla ochadi (Chilonzor, Yunusobod, ... ro'yxat tugasa "Mahalla N").
+- **Taklif havolasi:** o'yinda ☰ menyusi yoki "Mahallalar" oynasida "Do'st taklif qilish" tugmasi bor. Havola `.../foogpro/?ref=<ID>` ko'rinishida. Shu havola bilan kirgan yangi o'yinchi (joy bo'lsa) taklif qilganning mahallasiga tushadi, ikkalasi ham +5 000 so'm oladi. Bitta o'yinchi kuniga eng ko'pi 10 ta taklif uchun bonus oladi.
+- **Kanal havolalari:** reklama havolasiga `?utm_source=telegram`, `?utm_source=tiktok`, `?utm_source=insta` kabi qo'shing, statistika har bir manbadan nechta yangi o'yinchi kelganini ko'rsatadi.
+- **Kunlik statistika:** serverda (faqat o'qiydi):
+
+```bash
+sudo node /opt/foogpro/server/stats.js      # oxirgi 14 kun
+sudo node /opt/foogpro/server/stats.js 30   # oxirgi 30 kun
+```
+
+Ko'rsatadi: jami o'yinchilar, har kuni yangi, faol, taklif orqali kelganlar, kecha kelganlardan nechtasi qaytdi va manbalar. Ma'lumot `/var/lib/foogpro/stats.json` da (Toshkent vaqti bo'yicha kunlar).
+
+Brauzerdan ko'rish uchun xizmatga `STATS_KEY=<maxfiy-so'z>` muhit o'zgaruvchisini qo'shsangiz, `https://foog.uz/foogpro/api/stats?key=<maxfiy-so'z>` ochiladi. Kalit qo'yilmasa bu manzil yopiq.
+
+APK ichida (WebView) "Telegramda yuborish" tugmasi ko'rinmaydi, faqat "Nusxa olish" bor, chunki hozirgi APK tashqi havolalarni o'zida ochib yuboradi.
