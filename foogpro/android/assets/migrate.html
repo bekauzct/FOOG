@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#1d2433;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center}</style></head>
+<body><div>foogpro yuklanmoqda…</div>
+<script>
+// Eski APK (v1.1) o'yinni file:// dan ochgan va saqlashni shu yerda (file:// localStorage) qoldirgan.
+// Uni ilovaga beramiz, ilova o'yinni foog.uz dan ochgach bir marta ko'chiradi.
+var s = '';
+try { s = localStorage.getItem('foogpro_save') || ''; } catch (e) {}
+setTimeout(function () { window.FoogApp && FoogApp.legacy(s); }, 50);
+</script></body></html>

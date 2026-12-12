@@ -208,7 +208,11 @@ function serveStatic(req, res, p) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Topilmadi'); }
     const ext = path.extname(file);
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': ext === '.html' || rel === '/sw.js' || ext === '.webmanifest' ? 'no-cache' : 'public, max-age=86400' });
+    // APK va apk.json har doim eng yangisi bo'lsin (yangilangandan keyin eski fayl keshdan berilmasin)
+    const fresh = ext === '.html' || rel === '/sw.js' || ext === '.webmanifest' || ext === '.apk' || rel === '/apk.json';
+    const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': fresh ? 'no-cache' : 'public, max-age=86400' };
+    if (ext === '.apk') head['Content-Disposition'] = 'attachment; filename="foogpro.apk"';
+    res.writeHead(200, head);
     fs.createReadStream(file).pipe(res);
   });
 }
