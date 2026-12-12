@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const webpush = require('./push');
 
 const PORT = Number(process.env.PORT) || 4100;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -20,6 +21,35 @@ const REF_DAY_CAP = 10; // bir o'yinchi kuniga eng ko'pi bilan 10 ta taklif uchu
 const STATS_KEY = process.env.STATS_KEY || ''; // bo'sh bo'lsa /api/stats yopiq, faqat `node stats.js` ishlaydi
 
 fs.mkdirSync(path.join(DATA, 'players'), { recursive: true });
+
+// Telefon push-bildirishnomalari (Web Push). Kalitlar birinchi ishga tushishda DATA/vapid.json ga yoziladi.
+const VAPID = webpush.loadVapid(DATA);
+const PUSH_CONTACT = process.env.PUSH_CONTACT || 'https://foog.uz/foogpro/';
+// Faqat ma'lum push xizmatlariga yuboriladi (boshqa manzilga so'rov yubortirib bo'lmasin)
+const PUSH_HOSTS = (process.env.PUSH_HOSTS || 'fcm.googleapis.com,updates.push.services.mozilla.com,push.services.mozilla.com,push.apple.com,notify.windows.com').split(',').map(x => x.trim()).filter(Boolean);
+function okEndpoint(e) {
+  try {
+    const u = new URL(e);
+    const local = process.env.PUSH_TEST === '1' && u.protocol === 'http:' && u.hostname === '127.0.0.1';
+    return (u.protocol === 'https:' || local) && PUSH_HOSTS.some(h => u.hostname === h || u.hostname.endsWith('.' + h));
+  } catch (e) { return false; }
+}
+function cleanSub(x) {
+  if (!x || typeof x !== 'object' || typeof x.endpoint !== 'string' || x.endpoint.length > 1000 || !okEndpoint(x.endpoint)) return null;
+  const k = x.keys || {};
+  if (typeof k.p256dh !== 'string' || typeof k.auth !== 'string' || k.p256dh.length > 200 || k.auth.length > 100) return null;
+  return { endpoint: x.endpoint, keys: { p256dh: k.p256dh, auth: k.auth } };
+}
+// Bir o'yinchining barcha qurilmalariga xabar; o'chgan obunalar olib tashlanadi
+function pushTo(pid, title, body, tag) {
+  const p = W.players[pid];
+  if (!p || !p.push || !p.push.length) return;
+  for (const sub of p.push.slice()) {
+    webpush.sendPush(VAPID, sub, { title, body, tag, url: PUSH_CONTACT }, PUSH_CONTACT).then(r => {
+      if (r === 'gone') { p.push = (p.push || []).filter(x => x.endpoint !== sub.endpoint); saveWorld(); }
+    });
+  }
+}
 const WFILE = path.join(DATA, 'world.json');
 
 function writeAtomic(file, text) {
@@ -127,6 +157,9 @@ function closeInvite(v, st, target) {
   if (st === 'ok' || st === 'no') {
     s.noteSeq = (s.noteSeq || 0) + 1;
     s.notes = [...(s.notes || []), { n: s.noteSeq, k: st, name: target ? target.name : e.toName, m: v.mName, t: Date.now() }].slice(-20);
+    const who = target ? target.name : e.toName;
+    if (st === 'ok') pushTo(s.id, 'Taklif qabul qilindi ✅', `${who} taklifingizni qabul qildi va ${v.mName} mahallasiga keldi!`, 'inv-' + v.id);
+    else pushTo(s.id, 'Taklif rad etildi', `${who} ${v.mName} mahallasiga taklifingizni rad etdi`, 'inv-' + v.id);
   }
 }
 function homeOf(pid) { return W.mahallas.findIndex(m => m.members.includes(pid)); }
@@ -166,7 +199,7 @@ function readBody(req, max) {
   });
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.apk': 'application/vnd.android.package-archive' };
+const MIME = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.apk': 'application/vnd.android.package-archive' };
 function serveStatic(req, res, p) {
   let rel = decodeURIComponent(p.split('?')[0]);
   if (rel === '/' || rel === '') rel = '/index.html';
@@ -175,7 +208,7 @@ function serveStatic(req, res, p) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Topilmadi'); }
     const ext = path.extname(file);
-    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=86400' });
+    res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': ext === '.html' || rel === '/sw.js' || ext === '.webmanifest' ? 'no-cache' : 'public, max-age=86400' });
     fs.createReadStream(file).pipe(res);
   });
 }
@@ -188,6 +221,7 @@ async function api(req, res, route, q) {
     return send(res, 200, { players: Object.keys(W.players).length, mahallas: W.mahallas.length, days: statsSummary(30) });
   }
   if (route === 'world' && M === 'GET') return send(res, 200, { world: pubWorld() });
+  if (route === 'push-key' && M === 'GET') return send(res, 200, { key: VAPID.publicKey });
   if (route === 'save' && M === 'GET') {
     const p = auth({ pid: q.get('pid'), token: q.get('token') });
     if (!p) return send(res, 401, { error: "Kod noto'g'ri" });
@@ -226,6 +260,7 @@ async function api(req, res, route, q) {
     }
     ensureOpen();
     markNew(pid, src, !!inviter);
+    if (inviter) pushTo(inviter.id, "Do'stingiz keldi 🎉", `${look.name} havolangiz orqali o'yinga qo'shildi` + (bonus ? `. Sizga +${bonus} so'm!` : ''), 'ref-' + pid);
     saveWorld();
     return send(res, 200, { pid, token, home, world: pubWorld(), refBonus: bonus, refFrom: inviter ? inviter.name : null });
   }
@@ -276,12 +311,26 @@ async function api(req, res, route, q) {
     // Bitta odamga shu mahallaga qayta taklif: ro'yxatda faqat oxirgisi qoladi
     p.sent = [...(p.sent || []).filter(x => !(x.to === t.id && x.m === from)), { id: v.id, to: t.id, toName: t.name, m: from, mName: v.mName, t: v.t, st: 'wait' }].slice(-30);
     saveWorld();
+    pushTo(t.id, 'Yangi taklif ✉', `${p.name} sizni ${v.mName} mahallasiga chaqiryapti`, 'inv-' + v.id);
     return send(res, 200, { ok: true, ...info(p) });
   }
   if (route === 'invite-reject') {
     (p.invites || []).filter(v => v.m === Number(b.m)).forEach(v => closeInvite(v, 'no', p));
     p.invites = (p.invites || []).filter(v => v.m !== Number(b.m)); saveWorld();
     return send(res, 200, { invites: p.invites, ...info(p) });
+  }
+  if (route === 'push-sub') {
+    const sub = cleanSub(b.sub);
+    if (!sub) return send(res, 400, { error: 'obuna' });
+    // bitta o'yinchi uchun eng ko'pi 3 qurilma
+    p.push = [...(p.push || []).filter(x => x.endpoint !== sub.endpoint), sub].slice(-3);
+    saveWorld();
+    return send(res, 200, { ok: true });
+  }
+  if (route === 'push-unsub') {
+    p.push = (p.push || []).filter(x => x.endpoint !== String(b.endpoint || ''));
+    saveWorld();
+    return send(res, 200, { ok: true });
   }
   return send(res, 404, { error: 'route' });
 }

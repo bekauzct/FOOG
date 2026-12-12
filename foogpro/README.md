@@ -33,6 +33,7 @@ Sozlamalar: `DOMAIN=foog.uz PORT=4100 BRANCH=main` (skriptdan oldin yozib o'zgar
 | `POST invite {to}`, `POST invite-reject {m}` | real o'yinchiga taklif |
 | `POST join {look, ref, src}` | `ref` — taklif qilgan o'yinchi ID'si (havoladagi `?ref=`), `src` — qayerdan keldi (`?utm_source=`) |
 | `GET stats?key=...` | kunlik statistika (faqat `STATS_KEY` o'rnatilgan bo'lsa ochiq) |
+| `GET push-key`, `POST push-sub`, `POST push-unsub` | telefonga push-bildirishnoma obunasi |
 
 ## O'sish: mahallalar, taklif havolasi, statistika
 
@@ -57,4 +58,16 @@ APK ichida (WebView) "Telegramda yuborish" tugmasi ko'rinmaydi, faqat "Nusxa oli
 - Taklif yuborganda u "Mahallalar" oynasidagi **"Yuborgan takliflaringiz"** ro'yxatiga tushadi: ⏳ javob kutilmoqda, ✅ qabul qildi, ❌ rad etdi yoki eskirdi.
 - Taklif qilingan o'yinchi Qabul yoki Rad bossa, taklif qilganga o'yin ichida xabar chiqadi ("Vali taklifingizni qabul qildi...").
 - Yangi taklif kelganda o'yinchiga ham xabar chiqadi, faqat ✉ soni emas.
-- Xabarlar o'yin ochiq bo'lganda keladi (xaritada har 30 soniyada yoki "Yangilash" bosilganda). O'yin yopiq bo'lsa keyingi kirishda ko'rsatiladi. Telefonga push-bildirishnoma hozircha yo'q.
+- Xabarlar o'yin ochiq bo'lganda keladi (xaritada har 30 soniyada yoki "Yangilash" bosilganda). O'yin yopiq bo'lsa telefonga push-bildirishnoma keladi (pastda).
+
+## Telefonga push-bildirishnoma
+
+O'yin yopiq bo'lsa ham telefonga xabar keladi: yangi taklif, taklifingiz qabul yoki rad qilindi, havolangiz orqali do'stingiz keldi.
+
+- **Qanday ishlaydi:** brauzerning Web Push xizmati (Android Chrome'da Google FCM orqali). Tashqi paket yo'q: shifrlash (RFC 8291) va VAPID imzosi (RFC 8292) `server/push.js` da Node'ning o'z `crypto` moduli bilan.
+- **Kalitlar:** server birinchi ishga tushganda `/var/lib/foogpro/vapid.json` faylini o'zi yaratadi (faqat `foogpro` foydalanuvchisi o'qiy oladi). Repoga tushmaydi. Bu faylni o'chirsangiz, hamma obunalar bekor bo'ladi va o'yinchilar o'yinga qayta kirganda obuna yangilanadi.
+- **Ruxsat:** sahifa ochilganda so'ralmaydi. Birinchi taklif yuborilganda yoki kelganda o'yin bir marta "Telefonga xabar kelsinmi?" deb so'raydi. "Pauza" menyusida "🔔 Bildirishnoma" tugmasi bilan yoqish/o'chirish mumkin.
+- **Qayerda ishlaydi:** Android Chrome (sayt yoki "Bosh ekranga qo'shish" bilan o'rnatilgan ilova), kompyuterda Chrome, Edge, Firefox. iPhone'da faqat Safari'da "Bosh ekranga qo'shish" qilib, o'sha belgidan ochilganda (iOS 16.4+).
+- **APK'da ishlamaydi:** APK ichidagi WebView brauzer push'ini qo'llamaydi. Buning uchun Firebase loyihasi, undan `google-services.json`, APK'ga Firebase Messaging qo'shib qayta yig'ish va serverga FCM orqali yuborish kerak bo'ladi.
+- **Server talabi:** serverdan tashqariga HTTPS (443) chiqishi ochiq bo'lishi kerak (`fcm.googleapis.com`, Mozilla, Apple, Microsoft push xizmatlari). Server faqat shu xizmatlarga yuboradi, boshqa manzilni obuna qilib bo'lmaydi.
+- **Yangi API:** `GET push-key`, `POST push-sub {pid, token, sub}`, `POST push-unsub {pid, token, endpoint}`. Bir o'yinchiga 3 tagacha qurilma.
