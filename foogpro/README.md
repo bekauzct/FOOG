@@ -51,3 +51,10 @@ Ko'rsatadi: jami o'yinchilar, har kuni yangi, faol, taklif orqali kelganlar, kec
 Brauzerdan ko'rish uchun xizmatga `STATS_KEY=<maxfiy-so'z>` muhit o'zgaruvchisini qo'shsangiz, `https://foog.uz/foogpro/api/stats?key=<maxfiy-so'z>` ochiladi. Kalit qo'yilmasa bu manzil yopiq.
 
 APK ichida (WebView) "Telegramda yuborish" tugmasi ko'rinmaydi, faqat "Nusxa olish" bor, chunki hozirgi APK tashqi havolalarni o'zida ochib yuboradi.
+
+## Takliflar: xabar va qabul/rad javobi
+
+- Taklif yuborganda u "Mahallalar" oynasidagi **"Yuborgan takliflaringiz"** ro'yxatiga tushadi: ⏳ javob kutilmoqda, ✅ qabul qildi, ❌ rad etdi yoki eskirdi.
+- Taklif qilingan o'yinchi Qabul yoki Rad bossa, taklif qilganga o'yin ichida xabar chiqadi ("Vali taklifingizni qabul qildi...").
+- Yangi taklif kelganda o'yinchiga ham xabar chiqadi, faqat ✉ soni emas.
+- Xabarlar o'yin ochiq bo'lganda keladi (xaritada har 30 soniyada yoki "Yangilash" bosilganda). O'yin yopiq bo'lsa keyingi kirishda ko'rsatiladi. Telefonga push-bildirishnoma hozircha yo'q.
