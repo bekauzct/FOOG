@@ -6,6 +6,7 @@ import { ThemeButton, useThemeState } from '@/components/TopBar';
 import { Avatar, Btn, Icon } from '@/components/ui';
 import FermaLink from '@/components/FermaLink';
 import ObyektivkaLink from '@/components/ObyektivkaLink';
+import FoogproSection, { FOOGPRO_URL } from '@/components/FoogproSection';
 import { get, post } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { LangSwitch, useSum, useT } from '@/lib/i18n';
@@ -101,7 +102,7 @@ export default function Landing() {
       <header className="ld-nav">
         <Link href="/" style={{ width: 104, display: 'block' }} aria-label="FOOG"><FoogMark ink="var(--mark-ink)" primary="var(--mark-o)" accent="var(--mark-ink)" /></Link>
         <nav className="row hide-mobile" style={{ gap: 4 }}>
-          {([['how', 'Qanday ishlaydi'], ['booking', 'Stadionlar'], ['battle', 'Battle'], ['quizpro', 'QuizPro'], ['players', 'O‘yinchilar'], ['owners', 'Egalar uchun']] as const).map(([id, l]) => <button key={id} className="btn btn-ghost btn-sm" style={{ color: 'var(--text-2)' }} onClick={() => go(id)}>{t(l)}</button>)}
+          {([['how', 'Qanday ishlaydi'], ['foogpro', 'foogpro o‘yini'], ['booking', 'Stadionlar'], ['battle', 'Battle'], ['quizpro', 'QuizPro'], ['players', 'O‘yinchilar'], ['owners', 'Egalar uchun']] as const).map(([id, l]) => <button key={id} className="btn btn-ghost btn-sm" style={{ color: 'var(--text-2)' }} onClick={() => go(id)}>{t(l)}</button>)}
         </nav>
         <div className="row" style={{ gap: 8 }}>
           {/* Alohida ilova (nginx: /obyektivka/); kirmagan bo‘lsa – avval Telegram orqali kirish */}
@@ -156,6 +157,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <FoogproSection />
 
       <section id="booking" className="ld-sec ld-split" data-tour="booking">
         <div className="card col" style={{ padding: 20, gap: 14, alignSelf: 'center' }}>
@@ -292,8 +295,8 @@ export default function Landing() {
         <div className="row between wrap" style={{ gap: 32, alignItems: 'flex-start' }}>
           <div className="col" style={{ gap: 10 }}><div style={{ width: 104 }}><FoogMark ink="var(--mark-ink)" primary="var(--mark-o)" accent="var(--mark-ink)" /></div><span className="label-sm c3">{t('Hamma uchun futbol ekotizimi')}</span></div>
           <div className="row wrap" style={{ gap: 48 }}>
-            {([['Mahsulot', [['Stadionlar', '/stadiums'], ['O‘yinlar', '/discover?tab=matches'], ['Reels', '/reels'], ['Profillar', '/discover']]], ['Hamkorlar', [['Stadioningizni qo‘shing', '/login?role=owner'], ['Klublar va ligalar', '/discover?tab=teams']]], ['Kompaniya', [['Telegram', SOCIAL.telegram], ['Instagram', SOCIAL.instagram]]]] as const).map(([h, ls]) => (
-              <div key={h} className="col" style={{ gap: 8 }}><span className="label-sm c3">{t(h)}</span>{ls.map(([l, href]) => <Link key={l} href={href} className="c2" style={{ fontSize: 14, minHeight: 28 }} {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{t(l)}</Link>)}</div>
+            {([['Mahsulot', [['Stadionlar', '/stadiums'], ['O‘yinlar', '/discover?tab=matches'], ['Reels', '/reels'], ['Profillar', '/discover'], ['foogpro o‘yini', FOOGPRO_URL]]], ['Hamkorlar', [['Stadioningizni qo‘shing', '/login?role=owner'], ['Klublar va ligalar', '/discover?tab=teams']]], ['Kompaniya', [['Telegram', SOCIAL.telegram], ['Instagram', SOCIAL.instagram]]]] as const).map(([h, ls]) => (
+              <div key={h} className="col" style={{ gap: 8 }}><span className="label-sm c3">{t(h)}</span>{ls.map(([l, href]) => href === FOOGPRO_URL ? <a key={l} href={href} className="c2" style={{ fontSize: 14, minHeight: 28 }}>{t(l)}</a> : <Link key={l} href={href} className="c2" style={{ fontSize: 14, minHeight: 28 }} {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{t(l)}</Link>)}</div>
             ))}
           </div>
         </div>
