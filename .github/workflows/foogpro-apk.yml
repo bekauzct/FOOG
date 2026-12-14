@@ -1,0 +1,70 @@
+# foogpro Android ilovasini (APK) yig'ish.
+# - PR'da: imzosiz yig'adi (kod kompilyatsiya bo'lishini tekshirish uchun).
+# - foogpro branchiga android/ o'zgarishi tushganda yoki qo'lda (Actions -> Run workflow):
+#   FOOGPRO_KEYSTORE_B64 va FOOGPRO_KS_PASS sirlari bilan imzolaydi va foogpro/game/foogpro.apk + apk.json ni
+#   shu branchga commit qiladi. Keyin serverda install.sh ni qayta ishga tushirsangiz,
+#   https://foog.uz/foogpro/foogpro.apk eng yangi APK bo'ladi.
+name: foogpro APK
+
+on:
+  pull_request:
+    paths: ['foogpro/android/**', '.github/workflows/foogpro-apk.yml']
+  push:
+    branches: [foogpro]
+    paths: ['foogpro/android/**', '.github/workflows/foogpro-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: foogpro-apk-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Imzo kalitini tayyorlash
+        id: key
+        if: github.event_name != 'pull_request'
+        env:
+          KS_B64: ${{ secrets.FOOGPRO_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::warning::FOOGPRO_KEYSTORE_B64 siri yo'q: APK imzosiz yig'iladi va saytga qo'yilmaydi."
+            echo "signed=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/foog.keystore"
+            echo "signed=1" >> "$GITHUB_OUTPUT"
+          fi
+      - name: APK yig'ish
+        env:
+          KS_FILE: ${{ steps.key.outputs.signed == '1' && format('{0}/foog.keystore', runner.temp) || '' }}
+          KS_PASS: ${{ secrets.FOOGPRO_KS_PASS }}
+          ALLOW_UNSIGNED: '1'
+          COPY: ${{ steps.key.outputs.signed == '1' && '1' || '' }}
+        run: sh foogpro/android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: foogpro-apk
+          path: |
+            foogpro/android/out/*.apk
+            foogpro/android/out/apk.json
+          if-no-files-found: ignore
+      - name: APK'ni foogpro branchiga qo'yish
+        if: steps.key.outputs.signed == '1' && github.ref == 'refs/heads/foogpro'
+        run: |
+          rm -f "$RUNNER_TEMP/foog.keystore"
+          git config user.name "foogpro-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add foogpro/game/foogpro.apk foogpro/game/apk.json
+          if git diff --cached --quiet; then echo "O'zgarish yo'q"; exit 0; fi
+          VN=$(sed -n 's/.*"versionName": "\(.*\)".*/\1/p' foogpro/game/apk.json)
+          git commit -m "foogpro: APK v$VN (GitHub Actions)"
+          git push

@@ -7,7 +7,7 @@ foogpro/
   game/     o'yin (index.html + shriftlar + foogpro.apk) — serverda https://foog.uz/foogpro/
   server/   server.js — Node 18+, tashqi paketlarsiz: o'yinni beradi, saqlaydi, mahallalarni boshqaradi
   deploy/   install.sh — serverga bitta buyruq bilan o'rnatish/yangilash
-  android/  WebView APK manbasi (build.sh)
+  android/  Android ilova (APK) manbasi: build.sh, assets/ (migrate.html, offline.html)
 ```
 
 ## Serverga o'rnatish / yangilash
@@ -51,7 +51,7 @@ Ko'rsatadi: jami o'yinchilar, har kuni yangi, faol, taklif orqali kelganlar, kec
 
 Brauzerdan ko'rish uchun xizmatga `STATS_KEY=<maxfiy-so'z>` muhit o'zgaruvchisini qo'shsangiz, `https://foog.uz/foogpro/api/stats?key=<maxfiy-so'z>` ochiladi. Kalit qo'yilmasa bu manzil yopiq.
 
-APK ichida (WebView) "Telegramda yuborish" tugmasi ko'rinmaydi, faqat "Nusxa olish" bor, chunki hozirgi APK tashqi havolalarni o'zida ochib yuboradi.
+Eski APK'da (v1.1) "Telegramda yuborish" tugmasi ko'rinmaydi, chunki u tashqi havolalarni o'zida ochib yuboradi. Yangi APK'da (v1.2+) havolalar telefonning o'z ilovasida (Telegram, brauzer) ochiladi, tugma bor.
 
 ## Takliflar: xabar va qabul/rad javobi
 
@@ -71,3 +71,12 @@ O'yin yopiq bo'lsa ham telefonga xabar keladi: yangi taklif, taklifingiz qabul y
 - **APK'da ishlamaydi:** APK ichidagi WebView brauzer push'ini qo'llamaydi. Buning uchun Firebase loyihasi, undan `google-services.json`, APK'ga Firebase Messaging qo'shib qayta yig'ish va serverga FCM orqali yuborish kerak bo'ladi.
 - **Server talabi:** serverdan tashqariga HTTPS (443) chiqishi ochiq bo'lishi kerak (`fcm.googleapis.com`, Mozilla, Apple, Microsoft push xizmatlari). Server faqat shu xizmatlarga yuboradi, boshqa manzilni obuna qilib bo'lmaydi.
 - **Yangi API:** `GET push-key`, `POST push-sub {pid, token, sub}`, `POST push-unsub {pid, token, endpoint}`. Bir o'yinchiga 3 tagacha qurilma.
+
+## Android ilova (APK) va telefon holati
+
+- **Yuklab olish:** o'yinning bosh menyusida va ☰ menyusida "📲 Android ilova vX" tugmasi bor (iPhone'da ko'rinmaydi). U `https://foog.uz/foogpro/foogpro.apk` ni yuklaydi. Versiya `game/apk.json` da (`versionCode`, `versionName`, hajm, sha256). Server `.apk` va `apk.json` ni keshlamasdan beradi, shuning uchun yangilangandan keyin darrov eng yangisi tushadi.
+- **Ilova doim eng yangi o'yin:** v1.2 dan boshlab APK o'yinni ichiga olmaydi, `https://foog.uz/foogpro/` ni ochadi. O'yin serverda yangilansa, ilova ham yangi bo'ladi, APK'ni qayta o'rnatish shart emas. Internet bo'lmasa "Qayta urinish" sahifasi chiqadi.
+- **Yangi APK chiqsa:** ilova o'zini `foogproAPK/<versionCode>` deb tanitadi. `apk.json` dagi versiya kattaroq bo'lsa, o'yinda "⬆ Yangi versiya" tugmasi chiqadi.
+- **Eski APK'dan o'tish:** v1.2 birinchi ochilganda eski APK (v1.1) shu telefonda saqlagan o'yinni bir marta ko'chiradi (`assets/migrate.html`). Bu faqat yangi APK eski kalit bilan imzolangan bo'lsa ishlaydi; boshqa kalit bilan bo'lsa telefon eskisini o'chirib o'rnatishni so'raydi, unda o'yinchi ☰ menyusidagi hisob kodi bilan kiradi.
+- **Tik va yotiq:** o'yin ikkala holatda ishlaydi. Tik turganda yuqori panel ikki qatorga tushadi, maydon (o'yin, mashqlar, arena) tepada, joystik va tugmalar pastda. APK'da `screenOrientation="fullUser"` (telefonning avto-burish sozlamasiga bo'ysunadi), sayt manifestida `orientation: any`.
+- **APK yig'ish:** GitHub Actions (`.github/workflows/foogpro-apk.yml`). `foogpro` branchiga `android/` o'zgarishi tushganda yoki Actions'da "Run workflow" bosilganda APK yig'iladi, imzolanadi va `game/foogpro.apk` + `game/apk.json` shu branchga commit qilinadi. Buning uchun repo sozlamalarida (Settings → Secrets and variables → Actions) ikkita sir kerak: `FOOGPRO_KEYSTORE_B64` va `FOOGPRO_KS_PASS`. Kalit yo'q bo'lsa, uni `KS_PASS='parol' sh android/new-key.sh` bilan bir marta yarating: u `foogpro.keystore` (xavfsiz saqlang) va sirga qo'yiladigan `foogpro.keystore.b64` ni beradi. 10-dekabrdagi v1.1 boshqa kalit bilan imzolangan, shuning uchun uni o'rnatganlar eski ilovani o'chirib, v1.2 ni o'rnatadi va ☰ dagi hisob kodi bilan kiradi. Keyin serverda `install.sh` ni qayta ishga tushiring. Qo'lda yig'ish: `android/build.sh` dagi izohga qarang.

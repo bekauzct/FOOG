@@ -78,8 +78,24 @@ button{font:inherit;cursor:pointer;border:0}
 .opt.sel{background:var(--o);color:#fff;box-shadow:0 3px 0 #c2540a}
 .lab{font-weight:800;margin:10px 0 4px;font-size:15px}
 input[type=text]{font:inherit;font-size:18px;padding:8px 12px;border-radius:12px;border:2px solid #e3d9c6;width:100%;background:#fff}
-#rot{position:fixed;inset:0;background:var(--g);color:#fff;display:none;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:22px;z-index:20;padding:30px}
-@media (orientation:portrait) and (max-width:700px){#rot.need{display:flex}}
+/* APK yuklab olish */
+.apk{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px}
+.apk small{color:#fff;font-weight:700;font-size:13px;opacity:.9;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+#bStats .n{display:none}
+.chip{white-space:nowrap}
+/* telefon tik turganda (tor ekran): HUD ikki qatorga tushadi */
+@media (max-width:560px){
+ #hud{flex-wrap:wrap;row-gap:6px}
+ #hud .l{padding:4px 10px 4px 5px}
+ #hud canvas{width:36px;height:36px}
+ #hud .r{flex:1 1 auto;flex-wrap:wrap;justify-content:flex-end}
+ .chip{padding:5px 10px;font-size:14px;min-height:38px}
+ #bStats .w{display:none}#bStats .n{display:inline}
+ #obj{top:108px;font-size:13px;left:10px;transform:none;max-width:calc(100vw - 130px);text-align:left}
+ #toast{top:150px}
+ .rb{width:72px;height:72px}.rb.b{width:60px;height:60px}
+ #dlg{bottom:12px;padding:10px 12px 10px 80px}#dlg canvas{width:60px;height:60px}#dlg .txt{font-size:16px}
+}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -94,13 +110,14 @@ input[type=text]{font:inherit;font-size:18px;padding:8px 12px;border-radius:12px
     <button class="btn sec hide" id="bCont">Davom etish</button>
     <button class="btn sec" id="bCode">Kod bilan kirish</button>
   </div>
+  <div class="apk hide" id="apkBox"><button class="btn grn" id="bApk">📲 Android ilova</button><small id="apkNote"></small></div>
 </div>
 
 <div id="hud" class="hide">
   <div class="l"><canvas id="hav" width="80" height="80"></canvas>
     <div><div class="nm" id="hName">—</div><div class="sub" id="hSub">1-kun</div><div class="bar"><i id="hEn"></i></div></div>
   </div>
-  <div class="r"><div class="chip" id="hMoney">0 so'm</div><button class="chip" id="bWorld" aria-label="Mahallalar">🏘</button><button class="chip" id="bBots" aria-label="Robotlar">🤖</button><button class="chip" id="bStats">Statlar</button><button class="chip" id="bMenu">☰</button></div>
+  <div class="r"><div class="chip" id="hMoney">0 so'm</div><button class="chip" id="bWorld" aria-label="Mahallalar">🏘</button><button class="chip" id="bBots" aria-label="Robotlar">🤖</button><button class="chip" id="bStats" aria-label="Statlar"><span class="w">Statlar</span><span class="n">📊</span></button><button class="chip" id="bMenu">☰</button></div>
 </div>
 <div id="obj" class="hide"></div>
 
@@ -111,7 +128,6 @@ input[type=text]{font:inherit;font-size:18px;padding:8px 12px;border-radius:12px
 <div id="dlg" class="hide"><canvas width="144" height="144"></canvas><div class="who"></div><div class="txt"></div><div class="ch"></div><div class="nx">bosing ▸</div></div>
 <div id="ov" class="ov hide"><div class="card" id="card"></div></div>
 <div id="toast" style="opacity:0"></div>
-<div id="rot">Telefonni yotqizib ushlang 📱↻</div>
 
 <script>
 {
@@ -119,7 +135,10 @@ input[type=text]{font:inherit;font-size:18px;padding:8px 12px;border-radius:12px
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 let W=0,H=0,DPR=1,Z=1;
 const $=id=>document.getElementById(id);
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;Z=Math.max(.55,Math.min(W/600,H/340));}
+let TOPH=56;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;Z=Math.max(.55,Math.min(W/600,H/340));TOPH=W<=560?108:56;}
+// O'yin maydoni joylashadigan to'rtburchak. Telefon tik turganda maydon tepaga chiqadi, pastki qism joystik va tugmalarga qoladi.
+function arena(){if(H>W*1.1){const ctl=!document.getElementById('btns').classList.contains('hide'),top=54,bot=ctl?Math.min(250,H*.32):0;return{x:0,y:top,w:W,h:Math.max(160,H-top-bot)};}return{x:0,y:0,w:W,h:H};}
 addEventListener('resize',resize);resize();
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const fmt=n=>Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ')+" so'm";
@@ -201,6 +220,10 @@ function newGame(look){G={look,stats:{tezlik:30,zarba:30,pas:30,dribling:30,chid
 function eff(k){let v=G.stats[k];for(const it of ITEMS)if(G.own[it.id]&&it.b&&it.b[k])v+=it.b[k];return Math.min(99,v);}
 function save(){try{localStorage.setItem('foogpro_save',JSON.stringify(G));}catch(e){}if(typeof netUpload==='function')netUpload();}
 function load(){try{const s=localStorage.getItem('foogpro_save');return s?JSON.parse(s):null;}catch(e){return null;}}
+// Yangi APK: eski APK (file://) dagi saqlangan o'yinni bir marta shu yerga ko'chiradi
+try{if(window.FoogApp&&FoogApp.takeLegacy&&!localStorage.getItem('foogpro_save')){const s=FoogApp.takeLegacy();if(s&&s.charAt(0)==='{'){JSON.parse(s);localStorage.setItem('foogpro_save',s);}}}catch(e){}
+// Tashqi havola: APK ichida telefonning o'z ilovasida (Telegram, brauzer) ochiladi
+function openOut(u){try{if(window.FoogApp&&FoogApp.open){FoogApp.open(u);return;}}catch(e){}window.open(u,'_blank');}
 function gain(k,grade){const base=[.3,1,2][grade];const s=G.stats[k];const f=Math.max(.12,.75*Math.exp(-(s-30)/18));const g=Math.max(.05,Math.round(base*f*100)/100);G.stats[k]=Math.min(95,Math.round((s+g)*100)/100);return g;}
 function maxEnergy(){return 80+eff('chidam')*.7;}
 
@@ -251,7 +274,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;',
 $('bStats').onclick=()=>{if(scene===World)statsPanel();};
 $('bBots').onclick=()=>{if(scene===World)botPanel();};
 $('bWorld').onclick=()=>{if(scene===World)worldPanel();};
-$('bMenu').onclick=()=>{if(scene!==World)return;panel(`<h2>Pauza</h2><p>O'yin har safar uxlaganingizda va muhim voqealardan keyin saqlanadi.</p>${G.net?`<p>Server: ${NET.on?'🟢 ulangan':'⚪ hozir ulanmagan'} · <b>Hisob kodi</b> (boshqa qurilmada kirish uchun, hech kimga bermang):</p><input type="text" readonly value="${esc(netCode())}" onclick="this.select()">`:"<p>Bu o'yin faqat shu qurilmada saqlanmoqda.</p>"}${G.net&&PUSH.ios&&!PUSH.ok?"<p>📱 iPhone'da bildirishnoma olish uchun: Safari'da Ulashish → «Bosh ekranga qo'shish», keyin o'yinni shu belgidan oching.</p>":''}<div class="row"><button class="btn" id="x">Davom etish</button>${G.net?'<button class="btn grn" id="iv">Do\'st taklif qilish</button>':''}${G.net&&PUSH.ok?`<button class="btn sec" id="pn">🔔 Bildirishnoma: ${G.pushOn?'yoqilgan':"o'chiq"}</button>`:''}<button class="btn sec" id="s">Saqlash</button><button class="btn sec" id="q">Bosh menyu</button></div>`,c=>{c.querySelector('#x').onclick=closePanel;const iv=c.querySelector('#iv');if(iv)iv.onclick=()=>invitePanel();const pn=c.querySelector('#pn');if(pn)pn.onclick=async()=>{await pushToggle();pn.textContent='🔔 Bildirishnoma: '+(G.pushOn?'yoqilgan':"o'chiq");};c.querySelector('#s').onclick=()=>{save();toast('Saqlandi');};c.querySelector('#q').onclick=()=>{save();closePanel();go(Menu);};});};
+$('bMenu').onclick=()=>{if(scene!==World)return;panel(`<h2>Pauza</h2><p>O'yin har safar uxlaganingizda va muhim voqealardan keyin saqlanadi.</p>${G.net?`<p>Server: ${NET.on?'🟢 ulangan':'⚪ hozir ulanmagan'} · <b>Hisob kodi</b> (boshqa qurilmada kirish uchun, hech kimga bermang):</p><input type="text" readonly value="${esc(netCode())}" onclick="this.select()">`:"<p>Bu o'yin faqat shu qurilmada saqlanmoqda.</p>"}${G.net&&PUSH.ios&&!PUSH.ok?"<p>📱 iPhone'da bildirishnoma olish uchun: Safari'da Ulashish → «Bosh ekranga qo'shish», keyin o'yinni shu belgidan oching.</p>":''}<div class="row"><button class="btn" id="x">Davom etish</button>${G.net?'<button class="btn grn" id="iv">Do\'st taklif qilish</button>':''}${G.net&&PUSH.ok?`<button class="btn sec" id="pn">🔔 Bildirishnoma: ${G.pushOn?'yoqilgan':"o'chiq"}</button>`:''}<button class="btn sec" id="s">Saqlash</button><button class="btn sec" id="q">Bosh menyu</button>${apkShow()?`<button class="btn sec" id="ap">${apkLabel()}</button>`:''}</div>`,c=>{c.querySelector('#x').onclick=closePanel;const ap=c.querySelector('#ap');if(ap)ap.onclick=apkGet;const iv=c.querySelector('#iv');if(iv)iv.onclick=()=>invitePanel();const pn=c.querySelector('#pn');if(pn)pn.onclick=async()=>{await pushToggle();pn.textContent='🔔 Bildirishnoma: '+(G.pushOn?'yoqilgan':"o'chiq");};c.querySelector('#s').onclick=()=>{save();toast('Saqlandi');};c.querySelector('#q').onclick=()=>{save();closePanel();go(Menu);};});};
 function shopPanel(){const list=ITEMS.map(it=>{const has=G.own[it.id]&&!it.use;return `<div class="item"><div><b>${it.n}</b><small>${it.d}</small></div>${has?'<b style="color:#2fb36b">Bor ✓</b>':`<button class="btn grn" data-i="${it.id}" style="font-size:15px;padding:6px 14px">${fmt(it.p)}</button>`}</div>`}).join('');
  panel(`<h2>Do'kon</h2><p>Pulingiz: <b>${fmt(G.pul)}</b></p>${list}<div class="row"><button class="btn sec" id="x">Chiqish</button></div>`,c=>{c.querySelector('#x').onclick=closePanel;c.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const it=ITEMS.find(i=>i.id===b.dataset.i);if(G.pul<it.p){toast("Pul yetmaydi");return;}G.pul-=it.p;if(it.use){G.energy=Math.min(maxEnergy(),G.energy+40);toast('Energiya +40');}else{G.own[it.id]=1;toast(it.n+' sotib olindi!');sGoal();if(G.m===7&&(it.id==='butsa1'||it.id==='butsa2'))G.m=8;}save();updHud();shopPanel();});});}
 function homePanel(){panel(`<h2>Uy</h2><p>Energiya: ${Math.round(G.energy)} / ${Math.round(maxEnergy())}</p><div class="row"><button class="btn" id="sl">Uxlash (yangi kun)</button><button class="btn sec" id="x">Chiqish</button></div>`,c=>{c.querySelector('#x').onclick=closePanel;c.querySelector('#sl').onclick=()=>{G.day++;G.energy=maxEnergy();G.job=null;const nd=newDayWorld();save();closePanel();toast(G.day+'-kun boshlandi. Energiya to\'ldi!'+(nd.inc?` Mahalla daromadi +${fmt(nd.inc)}.`:'')+(nd.inv?` ${nd.inv} mahallasidan taklif keldi — 🏘 oynasiga qarang.`:''));updHud();};});}
@@ -348,7 +371,7 @@ function botPanel(){const m=mah();if(!G.bots)G.bots={};
   c.querySelector('#all1').onclick=()=>{for(let s=2;s<=10;s++)setOn(s,true);syncBots();save();botPanel();};
   c.querySelector('#all0').onclick=()=>{for(let s=10;s>=2;s--)setOn(s,false);syncBots();save();botPanel();};});}
 function drawBub(c,x,y,t){c.font='700 11px "Baloo 2",sans-serif';const w=c.measureText(t).width+12;c.fillStyle='rgba(255,255,255,.95)';rr(c,x-w/2,y-18,w,17,8);c.fill();c.beginPath();c.moveTo(x-4,y-1);c.lineTo(x,y+4);c.lineTo(x+4,y-1);c.fill();c.fillStyle='#1d2433';c.textAlign='center';c.fillText(t,x,y-6);}
-function drawMini(c,tp){const r=MMBIG?Math.min(110,H*.32):48,mx=W-r-10,my=56+r;MM={x:mx,y:my,r};const view=MMBIG?WW*.62:430,k=r/view,cxw=MMBIG?WW/2:hero.x,cyw=MMBIG?WH/2:hero.y;
+function drawMini(c,tp){const r=MMBIG?Math.min(110,H*.32):48,mx=W-r-10,my=TOPH+r;MM={x:mx,y:my,r};const view=MMBIG?WW*.62:430,k=r/view,cxw=MMBIG?WW/2:hero.x,cyw=MMBIG?WH/2:hero.y;
  c.save();c.beginPath();c.arc(mx,my,r,0,TAU);c.fillStyle='#8fd18b';c.fill();c.clip();c.translate(mx,my);c.scale(k,k);c.translate(-cxw,-cyw);c.drawImage(bake,0,0,WW,WH);
  const dot=(x,y,col,rad)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,rad/k,0,TAU);c.fill();c.strokeStyle='#fff';c.lineWidth=1.2/k;c.stroke();};
  for(const n of NPCS)dot(n.x,n.y,'#ffffff',2.5);
@@ -448,7 +471,7 @@ const World={
   c.restore();
   drawMini(c,tp);
   // off-screen arrow
-  if(tp){const sx=(tp.x-cam.x)*Z,sy=(tp.y-cam.y)*Z;if(sx<0||sy<70||sx>W||sy>H){const a=Math.atan2(sy-H/2,sx-W/2);const px=clamp(W/2+Math.cos(a)*W,40,W-40),py=clamp(H/2+Math.sin(a)*H,100,H-40);c.save();c.translate(px,py);c.rotate(a);c.fillStyle='#ff7a1a';c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(18,0);c.lineTo(-10,-13);c.lineTo(-4,0);c.lineTo(-10,13);c.closePath();c.stroke();c.fill();c.restore();}}
+  if(tp){const sx=(tp.x-cam.x)*Z,sy=(tp.y-cam.y)*Z;if(sx<0||sy<TOPH+14||sx>W||sy>H){const a=Math.atan2(sy-H/2,sx-W/2);const px=clamp(W/2+Math.cos(a)*W,40,W-40),py=clamp(H/2+Math.sin(a)*H,TOPH+44,H-40);c.save();c.translate(px,py);c.rotate(a);c.fillStyle='#ff7a1a';c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(18,0);c.lineTo(-10,-13);c.lineTo(-4,0);c.lineTo(-10,13);c.closePath();c.stroke();c.fill();c.restore();}}
  }
 };
 function cost(e){if(G.energy<e){toast("Charchading. Uyga borib uxla.");return false;}return true;}
@@ -551,7 +574,7 @@ const Match={
   if(M.mt){M.mt-=dt;if(M.mt<=0){M.mt=0;if(M.state==='play')M.msg='';}}
  },
  draw(c){
-  const S=Math.min(W/(FW+60),H/(FH+80)),ox=(W-FW*S)/2,oy=(H-FH*S)/2+18;
+  const A=arena(),S=Math.min(A.w/(FW+60),A.h/(FH+80)),ox=A.x+(A.w-FW*S)/2,oy=A.y+(A.h-FH*S)/2+18;
   c.fillStyle='#3d8f4a';c.fillRect(0,0,W,H);
   c.save();c.translate(ox,oy);c.scale(S,S);
   c.fillStyle='rgba(0,0,0,.18)';rr(c,-16,-12,FW+32,FH+28,22);c.fill();
@@ -741,7 +764,7 @@ const Ffa={
     else{const nx=b.x/r,ny=b.y/r,dot=b.vx*nx+b.vy*ny;if(dot>0){b.vx=(b.vx-2*dot*nx)*.75;b.vy=(b.vy-2*dot*ny)*.75;}b.x=nx*(F.R-3);b.y=ny*(F.R-3);}}
    if(F.state==='play'){const spd=Math.hypot(b.vx,b.vy);for(const p of alive){if(p.cd>0)continue;if(dist(p,b)<(dist(p,fGoalPt(p,1))<45?16:12)&&b.z<14){if(spd<200)fTake(p);else if(Math.random()<(p.hero?eff('dribling')/80:p.sk/70))fTake(p);else p.cd=.3;break;}}}}
  },
- draw(c){const R=F.R,S=Math.min(W/(2*R+90),(H-46)/(2*R+82)),ox=W/2,oy=H/2+20,b=F.ball;
+ draw(c){const R=F.R,A=arena(),S=Math.min(A.w/(2*R+90),(A.h-46)/(2*R+82)),ox=A.x+A.w/2,oy=A.y+A.h/2+20,b=F.ball;
   c.fillStyle='#3d8f4a';c.fillRect(0,0,W,H);c.save();c.translate(ox,oy);c.scale(S,S);
   c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.arc(5,9,R+14,0,TAU);c.fill();
   c.fillStyle='#8b6b4a';c.beginPath();c.arc(0,0,R+12,0,TAU);c.fill();
@@ -910,12 +933,27 @@ function invitePanel(back){if(!G||!G.net){toast("Taklif qilish uchun serverga ul
  <input type="text" id="ln" readonly value="${esc(link)}" onclick="this.select()"><p>Havolangiz orqali kelganlar: <b>${NET.refs||0}</b></p>
  <div class="row">${location.protocol==='file:'?'':'<button class="btn grn" id="tg">Telegramda yuborish</button>'}<button class="btn sec" id="cp">Nusxa olish</button>${navigator.share?'<button class="btn sec" id="sh">Ulashish</button>':''}<button class="btn sec" id="x">${back?'Orqaga':'Yopish'}</button></div>`,c=>{
   c.querySelector('#x').onclick=()=>{if(back)back();else closePanel();};
-  const tg=c.querySelector('#tg');if(tg)tg.onclick=()=>window.open('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt),'_blank');
+  const tg=c.querySelector('#tg');if(tg)tg.onclick=()=>openOut('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(txt));
   const sh=c.querySelector('#sh');if(sh)sh.onclick=()=>navigator.share({title:'foogpro',text:txt,url:link}).catch(()=>{});
   c.querySelector('#cp').onclick=()=>{const ok=()=>toast('Havola nusxalandi');const fb=()=>{const i=c.querySelector('#ln');i.select();try{document.execCommand('copy');ok();}catch(e){toast("Havolani belgilab, o'zingiz nusxalang");}};
    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(link).then(ok,fb);else fb();};});}
 async function netRefresh(){if(!auth())return;const r=await api('me',auth());if(r.error)return;NET.inv=r.invites||[];applyWorld(r.world,r.home);refSync(r);netNotes(r);updHud();pushQuiet();}
 setInterval(()=>{if(scene===World&&!paused)netRefresh();},30000);
+// ---------- Android ilova (APK) ----------
+// foogpro.apk va apk.json o'yin bilan bir joyda turadi (foog.uz/foogpro/). apk.json — hozir serverdagi APK versiyasi.
+// Yangi APK o'zini user-agent'da "foogproAPK/<versionCode>" deb tanitadi; eski APK o'yinni file:// dan ochadi.
+const APP=(()=>{const ua=navigator.userAgent||'',m=/foogproAPK\/(\d+)/.exec(ua);return{apk:location.protocol==='file:'||!!m,code:m?+m[1]:0,ios:/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),info:null};})();
+const APK_BASE=NET.api.replace(/api\/$/,'');
+function apkShow(){const i=APP.info;if(!i||APP.ios)return false;return APP.apk?(APP.code>0&&i.versionCode>APP.code):true;}
+function apkLabel(){const i=APP.info;return APP.apk?`⬆ Yangi versiya v${i.versionName}`:`📲 Android ilova v${i.versionName}`;}
+function apkUi(){const ok=apkShow();$('apkBox').classList.toggle('hide',!ok);if(!ok)return;const i=APP.info;$('bApk').textContent=apkLabel();
+ $('apkNote').textContent=APP.apk?"Yangi versiya chiqdi — yuklab, ustidan o'rnating":`APK · ${(i.size/1024/1024).toFixed(1)} MB · ${i.date||''}`.replace(/ · $/,'');}
+function apkGet(){const i=APP.info;if(!i)return;const u=new URL(APK_BASE+'foogpro.apk?v='+i.versionCode,location.href).href;
+ if(window.FoogApp&&FoogApp.open)FoogApp.open(u);else{const a=document.createElement('a');a.href=u;a.download='foogpro.apk';document.body.appendChild(a);a.click();a.remove();}
+ panel(`<h2>📲 Ilovani o'rnatish</h2><p>Fayl yuklanmoqda (foogpro.apk, v${esc(i.versionName)}).</p><p>1. Yuklab bo'lingach bildirishnomadagi yoki «Yuklanmalar»dagi <b>foogpro.apk</b> ni oching.<br>2. Telefon so'rasa, shu brauzerga «Noma'lum ilovalarni o'rnatish»ga ruxsat bering.<br>3. <b>O'rnatish</b> ni bosing.</p><p>Ilovada o'yiningizni ☰ menyusidagi hisob kodi bilan davom ettirasiz.</p><div class="row"><button class="btn sec" id="x">Yopish</button><a class="btn grn" style="text-decoration:none" href="${u}" download="foogpro.apk">Qayta yuklash</a></div>`,c=>{c.querySelector('#x').onclick=()=>{closePanel();if(scene===Menu)$('menu').classList.remove('hide');};});
+ if(scene===Menu)$('menu').classList.add('hide');}
+$('bApk').onclick=apkGet;
+if(!APP.ios&&!(APP.apk&&!APP.code))fetch(APK_BASE+'apk.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.versionCode){APP.info=j;apkUi();}}).catch(()=>{});
 // Telefon push-bildirishnomalari: o'yin yopiq bo'lsa ham taklif va javoblar telefonga keladi.
 // Faqat sayt (https) yoki o'rnatilgan ilova (PWA) da ishlaydi; APK ichida (file:) yashirin.
 const PUSH=(()=>{const base=NET.api.replace(/api\/$/,'');let ok=false;try{ok=/^https?:/.test(location.protocol)&&base.startsWith('/')&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}catch(e){}
@@ -947,7 +985,7 @@ function codeLoginPanel(){panel(`<h2>Kod bilan kirish</h2><p>Boshqa telefon yoki
   if(!r.data){toast("Bu kodda saqlangan o'yin yo'q");return;}G=r.data;G.net={pid,token};NET.inv=r.invites||[];applyWorld(r.world,r.home);refSync(r);netNotes(r);try{localStorage.setItem('foogpro_save',JSON.stringify(G));}catch(e){}closePanel();go(World);toast("O'yin serverdan yuklandi!");};});}
 // ---------- DRILLS ----------
 const VW=640,VH=360;
-function vs(){const s=Math.min(W/VW,H/VH);return{s,ox:(W-VW*s)/2,oy:(H-VH*s)/2};}
+function vs(){const A=arena(),s=Math.min(A.w/VW,A.h/VH);return{s,ox:A.x+(A.w-VW*s)/2,oy:A.y+(A.h-VH*s)/2};}
 function drillEnd(key,grade,label,stats){G.energy-=15;G.drills[key]=1;const gs=stats.map(k=>`${STATN[k]} +${gain(k,grade)}`).join(' · ');const money=[300,1000,2000][grade];G.pul+=money;
  if(G.m===6&&G.drills.cone&&G.drills.wall&&G.drills.pen)G.m=7;save();
  const st=['Yomon','Yaxshi',"A'lo!"][grade];
@@ -1040,7 +1078,6 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;readMove();
  inp.ap=inp.bp=false;
  if(scene===World&&!paused&&G){/*hud live*/}
  const hv=$('hav');if(G&&scene!==Menu&&!hv.dataset.done){portrait(hv,G.look);hv.dataset.done=1;}
- $('rot').classList.toggle('need',scene!==Menu);
  requestAnimationFrame(frame);}
 const origGo=go;
 go=function(s,a){$('hav').dataset.done='';origGo(s,a);if(G)updHud();};

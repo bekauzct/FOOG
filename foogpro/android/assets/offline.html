@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#1d2433;color:#fff;font-family:system-ui,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;box-sizing:border-box}
+h1{margin:0;font-size:44px}h1 span{color:#ffd23f}p{margin:0;opacity:.85;font-size:17px;max-width:420px}
+button{font:inherit;font-weight:800;font-size:18px;border:0;border-radius:999px;padding:12px 26px;background:#ff7a1a;color:#fff;box-shadow:0 4px 0 #c2540a}</style></head>
+<body><h1>foog<span>pro</span></h1><p>Internetga ulanib bo'lmadi. O'yin serverda saqlanadi, internet bilan davom etadi.</p>
+<button onclick="window.FoogApp?FoogApp.retry():location.href='https://foog.uz/foogpro/'">Qayta urinish</button>
+<script>addEventListener('online',function(){window.FoogApp&&FoogApp.retry();});</script></body></html>

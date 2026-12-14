@@ -4,7 +4,7 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#1d2433",
   "theme_color": "#1d2433",
   "icons": [{ "src": "icon.png", "sizes": "144x144", "type": "image/png", "purpose": "any" }]
