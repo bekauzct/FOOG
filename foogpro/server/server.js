@@ -85,13 +85,14 @@ if (!S || typeof S.days !== 'object') S = { days: {} };
 function today() {
   const k = dayKey();
   if (!S.days[k]) {
-    S.days[k] = { new: [], active: [], viaRef: 0, src: {} };
+    S.days[k] = { new: [], active: [], viaRef: 0, src: {}, vis: [], vsrc: {} };
     const keys = Object.keys(S.days).sort();
     // 14 kundan eskilarida o'yinchilar ro'yxati o'rniga faqat sonlar qoladi
     for (const d of keys.slice(0, -14)) {
       const v = S.days[d];
       if (Array.isArray(v.new)) v.new = v.new.length;
       if (Array.isArray(v.active)) v.active = v.active.length;
+      if (Array.isArray(v.vis)) v.vis = v.vis.length;
     }
     for (const d of keys.slice(0, -400)) delete S.days[d];
   }
@@ -114,6 +115,19 @@ function markNew(pid, src, viaRef) {
   if (src) d.src[src] = (d.src[src] || 0) + 1;
   saveStats();
 }
+// Tashrif: o'yinni ochgan qurilma (ro'yxatdan o'tmagan bo'lsa ham), kuniga bir marta sanaladi.
+// Qurilma o'yinda tasodifiy belgi yaratadi; serverda faqat uning qisqa xeshi turadi.
+function markVisit(vid, src) {
+  const d = today();
+  if (!Array.isArray(d.vis)) d.vis = [];
+  if (!d.vsrc) d.vsrc = {};
+  const h = hash('v:' + vid).slice(0, 12);
+  if (d.vis.includes(h) || d.vis.length >= 50000) return;
+  d.vis.push(h);
+  const k = src || "to'g'ridan";
+  d.vsrc[k] = (d.vsrc[k] || 0) + 1;
+  saveStats();
+}
 function statsSummary(n) {
   const keys = Object.keys(S.days).sort().slice(-n);
   const cnt = v => (Array.isArray(v) ? v.length : v || 0);
@@ -121,7 +135,7 @@ function statsSummary(n) {
     const v = S.days[k], prev = i > 0 ? S.days[keys[i - 1]] : null;
     let back = null; // kecha kelganlardan nechtasi bugun yana o'ynadi
     if (prev && Array.isArray(prev.new) && Array.isArray(v.active) && prev.new.length) back = prev.new.filter(p => v.active.includes(p)).length + '/' + prev.new.length;
-    return { day: k, new: cnt(v.new), active: cnt(v.active), viaRef: v.viaRef || 0, back, src: v.src || {} };
+    return { day: k, visits: cnt(v.vis), new: cnt(v.new), active: cnt(v.active), viaRef: v.viaRef || 0, back, src: v.src || {}, visitSrc: v.vsrc || {} };
   });
 }
 
@@ -220,6 +234,11 @@ function serveStatic(req, res, p) {
 async function api(req, res, route, q) {
   const M = req.method;
   if (route === 'health') return send(res, 200, { ok: true, players: Object.keys(W.players).length });
+  if (route === 'visit' && M === 'POST') {
+    const b = await readBody(req, 2000);
+    if (typeof b.v === 'string' && /^[a-z0-9]{8,32}$/.test(b.v)) markVisit(b.v, clean(b.src, 24).toLowerCase().replace(/[^a-z0-9_-]/g, ''));
+    return send(res, 200, { ok: true });
+  }
   if (route === 'stats' && M === 'GET') {
     if (!STATS_KEY || q.get('key') !== STATS_KEY) return send(res, 403, { error: 'yopiq' });
     return send(res, 200, { players: Object.keys(W.players).length, mahallas: W.mahallas.length, days: statsSummary(30) });

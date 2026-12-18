@@ -895,6 +895,11 @@ const NET={api:(/^https?:/.test(location.protocol)&&/\/foogpro(\/|$)/.test(locat
 const REF=(()=>{try{const u=new URLSearchParams(location.search);const r=(u.get('ref')||'').replace(/[^a-f0-9]/g,'').slice(0,20);const sr=(u.get('utm_source')||u.get('src')||'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,24);if(r)localStorage.setItem('foogpro_ref',r);if(sr)localStorage.setItem('foogpro_src',sr);}catch(e){}
  try{return{ref:localStorage.getItem('foogpro_ref')||'',src:localStorage.getItem('foogpro_src')||''};}catch(e){return{ref:'',src:''};}})();
 const REF_BONUS=5000;
+// Kunlik tashrif hisobi: qurilma kuniga bir marta "kirdim" deydi (ism yoki hisobsiz, faqat tasodifiy belgi)
+(()=>{try{const day=new Date(Date.now()+5*3600e3).toISOString().slice(0,10);if(localStorage.getItem('foogpro_vday')===day)return;
+ let v=localStorage.getItem('foogpro_vid');if(!v||!/^[a-z0-9]{8,32}$/.test(v)){v=(Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).replace(/[^a-z0-9]/g,'').slice(0,20);localStorage.setItem('foogpro_vid',v);}
+ const src=REF.src||(location.protocol==='file:'?'apk':REF.ref?'taklif':'');
+ fetch(NET.api+'visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({v,src})}).then(r=>{if(r.ok)localStorage.setItem('foogpro_vday',day);}).catch(()=>{});}catch(e){}})();
 async function api(route,body,method){try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),7000);let url=NET.api+route;const m=method||(body?'POST':'GET');if(m==='GET'&&body){url+='?'+new URLSearchParams(body);body=null;}
  const r=await fetch(url,{method:m,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal:ctl.signal});clearTimeout(t);const j=await r.json().catch(()=>({}));NET.on=true;if(!r.ok)return{error:j.error||('Xato '+r.status)};return j;}catch(e){NET.on=false;return{error:'offline'};}}
 const auth=()=>G&&G.net?{pid:G.net.pid,token:G.net.token}:null;

@@ -33,6 +33,7 @@ Sozlamalar: `DOMAIN=foog.uz PORT=4100 BRANCH=main` (skriptdan oldin yozib o'zgar
 | `POST invite {to}`, `POST invite-reject {m}` | real o'yinchiga taklif |
 | `POST join {look, ref, src}` | `ref` — taklif qilgan o'yinchi ID'si (havoladagi `?ref=`), `src` — qayerdan keldi (`?utm_source=`) |
 | `GET stats?key=...` | kunlik statistika (faqat `STATS_KEY` o'rnatilgan bo'lsa ochiq) |
+| `POST visit {v, src}` | kunlik tashrif hisobi (tasodifiy qurilma belgisi, serverda faqat xeshi) |
 | `GET push-key`, `POST push-sub`, `POST push-unsub` | telefonga push-bildirishnoma obunasi |
 
 ## O'sish: mahallalar, taklif havolasi, statistika
@@ -40,7 +41,7 @@ Sozlamalar: `DOMAIN=foog.uz PORT=4100 BRANCH=main` (skriptdan oldin yozib o'zgar
 - **Mahallalar to'lmaydi:** barcha mahallalar 10/10 bo'lsa, server avtomatik yangi mahalla ochadi (Chilonzor, Yunusobod, ... ro'yxat tugasa "Mahalla N").
 - **Taklif havolasi:** o'yinda ☰ menyusi yoki "Mahallalar" oynasida "Do'st taklif qilish" tugmasi bor. Havola `.../foogpro/?ref=<ID>` ko'rinishida. Shu havola bilan kirgan yangi o'yinchi (joy bo'lsa) taklif qilganning mahallasiga tushadi, ikkalasi ham +5 000 so'm oladi. Bitta o'yinchi kuniga eng ko'pi 10 ta taklif uchun bonus oladi.
 - **Kanal havolalari:** reklama havolasiga `?utm_source=telegram`, `?utm_source=tiktok`, `?utm_source=insta` kabi qo'shing, statistika har bir manbadan nechta yangi o'yinchi kelganini ko'rsatadi.
-- **Kunlik statistika:** serverda (faqat o'qiydi):
+- **Kunlik statistika:** serverda (faqat o'qiydi). "Kirdi" ustuni o'yinni ochgan qurilmalar soni (ro'yxatdan o'tmaganlar ham, APK ham), kuniga bir marta:
 
 ```bash
 sudo node /opt/foogpro/server/stats.js      # oxirgi 14 kun
