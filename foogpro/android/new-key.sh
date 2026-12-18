@@ -15,3 +15,4 @@ keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias foogpro -keyalg RSA
 base64 "$KS" | tr -d '\n' > "$KS.b64"
 chmod 600 "$KS" "$KS.b64"
 echo "Tayyor: $KS (saqlang) va $KS.b64 (GitHub siriga qo'ying, keyin o'chiring)."
+
